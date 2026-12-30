@@ -86,6 +86,8 @@ services:
       S3_ENDPOINT: http://s3:5555
       S3_PUBLIC_ENDPOINT: http://localhost:5555
       REDIS_URL: redis://redis:6379/0
+      MEILI_URL: http://meilisearch:7700
+      MEILI_KEY: ${MEILI_MASTER_KEY}
       RABBITMQ_URL: amqp://ticketing:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
       COGNITO_REGION: ${COGNITO_REGION}
       COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}

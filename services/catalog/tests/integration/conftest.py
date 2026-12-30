@@ -1,21 +1,26 @@
 """Runs against DynamoDB Local, Redis and an S3 emulator."""
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import Header
 from fastapi.testclient import TestClient
 
-from app import local_setup
+from app import local_setup, worker
 from app.auth import User, current_user
 from app.cache import EventCache, get_cache
 from app.config import get_settings
 from app.main import app
+from app.messaging import Message
+from app.search import get_index
 
 
 @pytest.fixture(scope="session", autouse=True)
 def resources():
     if get_settings().s3_endpoint:
         local_setup.main()
+    get_index().configure()
+    get_index().wait_until_idle()
 
 
 @pytest.fixture
@@ -59,3 +64,21 @@ def create(client, org):
 def broken_cache():
     import redis
     return EventCache(redis.Redis(host="127.0.0.1", port=1, socket_connect_timeout=0.1), ttl=60)
+
+
+def iso(days):
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
+
+
+@pytest.fixture
+def offer():
+    """Delivers a TicketAvailabilityChanged message for an event and waits until it is searchable."""
+    def _offer(event, name="General admission", price=45000, available=10, in_days=30.0, version=1, category=None):
+        category = category or str(uuid.uuid4())
+        worker.handle_search_change(Message(str(uuid.uuid4()), "TicketAvailabilityChanged", {
+            "categoryId": category, "occurrenceId": "o", "eventId": event["id"], "categoryName": name, "price": price,
+            "memberPrice": price * 85 // 100, "capacity": 100, "available": available, "startsAt": iso(in_days),
+            "salesOpenAt": iso(-1), "salesCloseAt": iso(in_days), "version": version}))
+        get_index().wait_until_idle()
+        return category
+    return _offer

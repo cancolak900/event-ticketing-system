@@ -57,6 +57,9 @@ jobs:
       s3:
         image: motoserver/moto:5.0.24
         ports: ["5000:5000"]
+      meilisearch:
+        image: getmeili/meilisearch:v1.12
+        ports: ["7700:7700"]
     defaults:
       run:
         working-directory: services/catalog

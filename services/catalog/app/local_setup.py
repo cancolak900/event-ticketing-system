@@ -15,7 +15,7 @@ def main() -> None:
         store._table().meta.client.create_table(
             TableName=s.catalog_table, BillingMode="PAY_PER_REQUEST", KeySchema=keys("pk", "sk"),
             AttributeDefinitions=text("pk", "sk", "gsi1pk", "gsi1sk"),
-            GlobalSecondaryIndexes=[{"IndexName": store.ORGANIZER_INDEX, "KeySchema": keys("gsi1pk", "gsi1sk"),
+            GlobalSecondaryIndexes=[{"IndexName": store.INDEX, "KeySchema": keys("gsi1pk", "gsi1sk"),
                                      "Projection": {"ProjectionType": "ALL"}}])
     except ClientError as e:
         if e.response["Error"]["Code"] != "ResourceInUseException":

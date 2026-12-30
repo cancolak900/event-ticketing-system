@@ -53,12 +53,12 @@ services:
     retries: 0
     routes:
       - name: catalog-public
-        paths: ["~/api/v1/events/[^/]+$", "/api/v1/catalog/docs", "/api/v1/catalog/openapi.json"]
+        paths: ["~/api/v1/events$", "~/api/v1/events/[^/]+$", "~/api/v1/events/[^/]+/reviews$", "/api/v1/catalog/docs", "/api/v1/catalog/openapi.json"]
         methods: [GET, OPTIONS]
         strip_path: false
       - name: catalog-create
-        paths: ["~/api/v1/events$"]
-        methods: [POST, OPTIONS]
+        paths: ["~/api/v1/events$", "~/api/v1/events/[^/]+/reviews$"]
+        methods: [POST]
         strip_path: false
         plugins: &authenticated
           - name: jwt

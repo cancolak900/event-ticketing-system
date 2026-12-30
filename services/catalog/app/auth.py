@@ -59,10 +59,17 @@ def current_user(
         raise ApiError(401, "INVALID_TOKEN", "Your session is not valid. Sign in again.")
 
 
+def require_customer(user: Annotated[User, Depends(current_user)]) -> User:
+    if user.is_organizer:
+        raise ApiError(403, "CUSTOMER_ROLE_REQUIRED", "Organizer accounts cannot write reviews.")
+    return user
+
+
 def require_organizer(user: Annotated[User, Depends(current_user)]) -> User:
     if not user.is_organizer:
         raise ApiError(403, "ORGANIZER_ROLE_REQUIRED", "Only event organizers can do this.")
     return user
 
 
+Customer = Annotated[User, Depends(require_customer)]
 Organizer = Annotated[User, Depends(require_organizer)]

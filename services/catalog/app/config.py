@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     cache_enabled: bool = True
     cache_ttl_seconds: int = 300
 
+    meili_url: str = "http://localhost:7700"
+    meili_key: str = ""
+    search_index: str = "tickets"
+
     rabbitmq_url: str = "amqp://guest:guest@localhost:5672/%2F"
 
     cognito_region: str = "eu-central-1"

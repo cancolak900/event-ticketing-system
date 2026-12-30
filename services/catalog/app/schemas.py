@@ -80,3 +80,47 @@ class PosterUploadOut(Schema):
 
 class PosterConfirmIn(Input):
     upload_id: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+
+
+class EventSummary(Schema):
+    """An event with its cheapest ticket category that matches the search (or the dearest for `sort=-price`)."""
+
+    id: str
+    name: str
+    category: Category
+    venue: str
+    city: str
+    poster_url: str | None
+    rating: float | None
+    review_count: int
+    starts_at: datetime
+    ticket_name: str
+    price: int
+    member_price: int
+
+
+class SearchPage(Schema):
+    items: list[EventSummary]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+class ReviewIn(Input):
+    author: Annotated[str, Field(min_length=1, max_length=40)] = Field(examples=["Mert T."])
+    rating: Annotated[int, Field(ge=1, le=5)]
+    comment: Annotated[str, Field(min_length=1, max_length=2000)]
+
+
+class ReviewOut(Schema):
+    id: str
+    author: str
+    rating: int
+    comment: str
+    created_at: datetime
+
+
+class ReviewPage(Schema):
+    items: list[ReviewOut]
+    next_cursor: str | None
