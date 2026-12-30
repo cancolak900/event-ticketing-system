@@ -95,5 +95,6 @@ if __name__ == "__main__":
          [(label, mean(p, "avgMs")) for label, p in kinds], " ms")
     bars("cache-database", "DynamoDB calls per 1,000 event detail requests", "At 50 virtual users, mean of two runs",
          [(label, 1000 * mean(p, "dynamoDbCalls") / mean(p, "requests")) for label, p in kinds])
-    print(table([f"a-{k}-{u}" for k in ("search", "booking") for u in levels] + ["stock-one-category", "stock-500-tickets", "scale-search-50-copies-1", "scale-search-50-copies-2"]), "\n")
+    print(table([f"a-{k}-{u}" for k in ("search", "booking") for u in levels] + ["stock-one-category", "stock-500-tickets", "scale-search-50-copies-1", "scale-search-50-copies-2",
+              "tuned-search-10", "tuned-search-50", "tuned-search-100"]), "\n")
     print(table([f"b-{k}-{n}" for n in (1, 2) for k in ("disabled", "cold", "warm")], cache=True))
