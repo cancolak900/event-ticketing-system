@@ -81,7 +81,8 @@ def main():
         organizer_tokens, customer_tokens = organizer_login.result(), customer_login.result()
     organizer, customer = organizer_tokens["AccessToken"], customer_tokens["AccessToken"]
 
-    details = {"name": "Smoke Test Night", "category": "CONCERT", "venue": "Test Hall", "city": "Izmir"}
+    word = "zq" + "".join(chr(97 + int(c, 16)) for c in uuid.uuid4().hex[:10])
+    details = {"name": f"Smoke Test {word}", "category": "CONCERT", "venue": "Test Hall", "city": "Izmir"}
     check("customer cannot create an event", call("POST", "/api/v1/events", customer, details)[0], 403)
     status, event, _ = call("POST", "/api/v1/events", organizer, details)
     check("organizer creates a draft", (status, event.get("status")), (201, "DRAFT"))
@@ -110,6 +111,9 @@ def main():
     check("organizer adds a date", status, 201)
     category = created["categories"][0]["id"]
 
+    find = lambda: [(e["price"], e["memberPrice"]) for e in call("GET", f"/api/v1/events?q={word}&quantity=2")[1]["items"]]
+    check("event becomes searchable", eventually(find, [(45000, 38250)]), [(45000, 38250)])
+
     body = {"categoryId": category, "quantity": 2, "expectedTotal": 76500}
     same = key()
     status, booking, head = call("POST", "/api/v1/bookings", customer, body, **same)
@@ -127,8 +131,14 @@ def main():
     left = lambda: [c["available"] for o in call("GET", event_url + "/availability")[1]
                     for c in o["categories"] if c["id"] == category]
     check("public availability shows none left", left(), [0])
+    check("sold out event leaves the search results", eventually(find, []), [])
+    review = {"author": "Smoke T.", "rating": 5, "comment": "Not there yet"}
+    status, refused, _ = call("POST", event_url + "/reviews", customer, review)
+    check("review before the event is refused", (status, refused["error"]["code"]), (403, "NOT_ATTENDED"))
+    check("reviews are public", call("GET", event_url + "/reviews")[0], 200)
     check("cancel", call("POST", f"/api/v1/bookings/{booking['reference']}/cancel", customer)[1]["status"], "CANCELLED")
     check("cancelled tickets are back on sale", left(), [2])
+    check("cancelled tickets are searchable again", eventually(find, [(45000, 38250)]), [(45000, 38250)])
     mine = lambda: sorted(n["kind"] for n in call("GET", "/api/v1/notifications?limit=100", customer)[1]["items"]
                           if n["reference"] == booking["reference"])
     check("confirmation and cancellation notifications arrive", eventually(mine, ["BookingCancelled", "BookingCreated"]),
