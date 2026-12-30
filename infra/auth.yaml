@@ -1,0 +1,56 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Gise - Amazon Cognito user pool, web client and organizer role
+
+Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: gise-users
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      # Anyone can register. A new user has no group and is treated as a customer.
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - { Name: verified_email, Priority: 1 }
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      Schema:
+        - { Name: name, AttributeDataType: String, Mutable: true, Required: false }
+
+  # Membership is granted by an administrator only; the web client cannot change groups.
+  OrganizerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: organizer
+      Description: May create events and manage the events they own
+      UserPoolId: !Ref UserPool
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: gise-web
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        # Needs AWS credentials; used by the test scripts, never by the browser.
+        - ALLOW_ADMIN_USER_PASSWORD_AUTH
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 7
+      TokenValidityUnits: { AccessToken: minutes, IdToken: minutes, RefreshToken: days }
+      ReadAttributes: [email, email_verified, name]
+      WriteAttributes: [email, name]
+
+Outputs:
+  UserPoolId: { Value: !Ref UserPool }
+  WebClientId: { Value: !Ref WebClient }
