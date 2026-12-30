@@ -12,9 +12,13 @@ if [ ! -f "$secrets" ]; then
 fi
 (umask 077; cat "$secrets" settings.env > .env)
 
-export COMPOSE_FILE=docker-compose.prod.yml COMPOSE_PARALLEL_LIMIT=2
+export COMPOSE_FILE=docker-compose.prod.yml COMPOSE_PARALLEL_LIMIT=2 COMPOSE_PROGRESS=quiet
+report() {
+  docker compose ps -a --format 'table {{.Service}}\t{{.Status}}'
+  docker compose logs --no-log-prefix --tail 15 $(docker compose ps -a --status exited --status restarting --services)
+}
 docker compose build --quiet
-docker compose up -d --remove-orphans --wait --wait-timeout 300
+docker compose up -d --remove-orphans --wait --wait-timeout 300 || { report; exit 1; }
 # A new template or new Cognito keys only take effect when Kong starts again.
 if ! docker compose exec -T gateway sh -c 'cat /config/kong.yml' </dev/null | sha256sum | cmp -s - /opt/gise/kong.sha; then
   docker compose restart gateway

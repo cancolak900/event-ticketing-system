@@ -49,7 +49,6 @@ app() {
   version=$(git rev-parse --short HEAD)
   instance=$(output server InstanceId); bucket=$(output server ReleaseBucketName); ip=$(output server PublicIp)
   work=$(mktemp -d); trap 'rm -rf "$work"' RETURN
-  git archive HEAD services gateway scripts docker-compose.prod.yml | tar -x -C "$work"
   # The sslip.io name always points at the host, so the API has HTTPS even without a DNS record of our own.
   cat > "$work/settings.env" <<EOF
 AWS_REGION=$AWS_REGION
@@ -62,8 +61,9 @@ WEB_URL=$(output media WebUrl)
 CACHE_ENABLED=${CACHE_ENABLED:-true}
 API_HOSTS=${API_DOMAIN:+$API_DOMAIN, }${ip//./-}.sslip.io
 EOF
-  tar -czf "$work/../gise-$version.tgz" -C "$work" .
-  aws s3 cp --quiet "$work/../gise-$version.tgz" "s3://$bucket/$version.tgz"; rm "$work/../gise-$version.tgz"
+  git archive --format=tgz --add-file="$work/settings.env" -o "$work/release.tgz" HEAD \
+    services gateway scripts docker-compose.prod.yml
+  aws s3 cp --quiet "$work/release.tgz" "s3://$bucket/$version.tgz"
   id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript --comment "gise $version" \
     --parameters "{\"executionTimeout\":[\"900\"],\"commands\":[
       \"set -e; until [ -f /opt/gise/.ready ]; do sleep 5; done\",
