@@ -1,0 +1,38 @@
+{
+ "scenario": "duplicate-event",
+ "failure": "One BookingCreated message is published three more times",
+ "expected": "Every copy is consumed, but there is one notification and one booking",
+ "startedAt": "2026-12-30T13:32:30Z",
+ "observed": [
+  {
+   "at": "2026-12-30T13:32:32Z",
+   "what": "notifications after the booking",
+   "value": 1,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:35Z",
+   "what": "message published again three times",
+   "value": "b916a3bd-4e79-44f1-885b-ee7065571de3"
+  },
+  {
+   "at": "2026-12-30T13:32:41Z",
+   "what": "deliveries in the worker log",
+   "value": 4,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:42Z",
+   "what": "notifications for this booking",
+   "value": 1,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:44Z",
+   "what": "dead messages",
+   "value": 0
+  }
+ ],
+ "finishedAt": "2026-12-30T13:32:44Z",
+ "passed": true
+}

@@ -23,8 +23,9 @@ INDEX_SETTINGS = {
     "filterableAttributes": ["eventId", "category", "startsAt", "salesCloseAt", "price", "available", "rating"],
     "sortableAttributes": ["price", "rating", "startsAt"],
     "distinctAttribute": "eventId",
-    # An explicit sort decides first. Without one, "sort" is not used and relevance decides.
-    "rankingRules": ["sort", "words", "typo", "proximity", "attribute", "exactness"],
+    # An explicit sort decides first. Without one, "sort" is not used and relevance decides. The documents of one event
+    # are equally relevant, so the last two rules choose which of them is shown: its next date, at the lowest price.
+    "rankingRules": ["sort", "words", "typo", "proximity", "attribute", "exactness", "startsAt:asc", "price:asc"],
     "pagination": {"maxTotalHits": 10_000},
 }
 # The first document of an event in this order is the one shown: its next date with the cheapest ticket of that date,
@@ -105,15 +106,7 @@ class SearchIndex:
         order = SORTS[sort] if sort else ([] if q else NEXT_DATE)
         found = self._search(q=q or "", filter=filters, sort=order, page=page,
                              hitsPerPage=page_size, matchingStrategy="all")
-        hits = found["hits"]
-        if hits and not order:
-            # By relevance, the document kept for an event is any matching one. Show its next date instead.
-            ids = ", ".join(f'"{h["eventId"]}"' for h in hits)
-            shown = self._search(q=q or "", filter=[*filters, f"eventId IN [{ids}]"], sort=NEXT_DATE,
-                                 limit=len(hits), matchingStrategy="all")["hits"]
-            by_event = {h["eventId"]: h for h in shown}
-            hits = [by_event.get(h["eventId"], h) for h in hits]
-        return hits, found["totalHits"]
+        return found["hits"], found["totalHits"]
 
 
 def _midnight(day: date) -> int:

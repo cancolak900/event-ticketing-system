@@ -1,0 +1,72 @@
+{
+ "scenario": "consumer-stopped",
+ "failure": "The notification worker is stopped",
+ "expected": "Bookings succeed, their messages wait in the queue and are processed after the restart",
+ "startedAt": "2026-12-30T13:31:59Z",
+ "observed": [
+  {
+   "at": "2026-12-30T13:32:02Z",
+   "what": "bookings while the worker is stopped",
+   "value": [
+    [
+     201,
+     "GS-QK97ECEV"
+    ],
+    [
+     201,
+     "GS-M3NR8RXK"
+    ],
+    [
+     201,
+     "GS-JZ78JJ6Q"
+    ],
+    [
+     201,
+     "GS-KF8DMWW4"
+    ],
+    [
+     201,
+     "GS-VKDY4Z5K"
+    ]
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:14Z",
+   "what": "messages waiting in notification.bookings",
+   "value": 5,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:15Z",
+   "what": "notifications created so far",
+   "value": 0,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:18Z",
+   "what": "worker started: seconds until all 5 notifications exist",
+   "value": 1.0,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:28Z",
+   "what": "messages waiting afterwards",
+   "value": 0,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:32:30Z",
+   "what": "worker log",
+   "value": [
+    "{\"time\": \"2026-12-30T13:32:18.012249+00:00\", \"level\": \"INFO\", \"service\": \"notification\", \"message\": \"message processed\", \"messageId\": \"936d78ed-1a57-4c27-8f96-494acb20c8d2\", \"type\": \"BookingCreated\", \"queue\": \"notification.bookings\", \"attempt\": 1, \"durationMs\": 110.1}",
+    "{\"time\": \"2026-12-30T13:32:18.020334+00:00\", \"level\": \"INFO\", \"service\": \"notification\", \"message\": \"message processed\", \"messageId\": \"55e3c87d-3f0f-4b56-a805-6d6f5666f324\", \"type\": \"BookingCreated\", \"queue\": \"notification.bookings\", \"attempt\": 1, \"durationMs\": 7.8}",
+    "{\"time\": \"2026-12-30T13:32:18.029824+00:00\", \"level\": \"INFO\", \"service\": \"notification\", \"message\": \"message processed\", \"messageId\": \"ae5e9a00-4926-4b75-b39f-e40346321bfc\", \"type\": \"BookingCreated\", \"queue\": \"notification.bookings\", \"attempt\": 1, \"durationMs\": 9.3}",
+    "{\"time\": \"2026-12-30T13:32:18.039318+00:00\", \"level\": \"INFO\", \"service\": \"notification\", \"message\": \"message processed\", \"messageId\": \"6bef9aa2-a5a0-4f47-9654-1a3ee8442fca\", \"type\": \"BookingCreated\", \"queue\": \"notification.bookings\", \"attempt\": 1, \"durationMs\": 9.2}",
+    "{\"time\": \"2026-12-30T13:32:18.046829+00:00\", \"level\": \"INFO\", \"service\": \"notification\", \"message\": \"message processed\", \"messageId\": \"3f61cba0-9ce8-43c9-9a0d-dc787415dc57\", \"type\": \"BookingCreated\", \"queue\": \"notification.bookings\", \"attempt\": 1, \"durationMs\": 7.3}"
+   ]
+  }
+ ],
+ "finishedAt": "2026-12-30T13:32:30Z",
+ "passed": true
+}

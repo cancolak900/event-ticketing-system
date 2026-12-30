@@ -3,6 +3,9 @@
     python tests/performance/run.py prepare       a load generator in the same region, 500 events and 10 customers
     python tests/performance/run.py a             experiment A: search and booking at 10, 50 and 100 virtual users
     python tests/performance/run.py b             experiment B: event details without cache, with a cold and a warm cache
+    python tests/performance/run.py stock         50 virtual users want the same tickets, with plenty and with 500 left
+    python tests/performance/run.py scale         search with one and with two copies of the catalog service
+    python tests/performance/run.py tuned         search at the three levels again, after a change
     python tests/performance/run.py clean         archives the events, deletes the customers and the generator
 
 Deploy with RATE_LIMIT_PER_MINUTE=1000000 first: all load comes from one address and the gateway would refuse it.
@@ -74,8 +77,17 @@ def urlquote(text):
     return quote(text, safe="")
 
 
-def prepare():
-    smoke, host, bucket = api(), output("InstanceId"), output("ReleaseBucketName")
+def patiently(call, *args):
+    """A connection that breaks between this computer and AWS is tried again."""
+    for attempt in range(5):
+        try:
+            return call(*args)
+        except OSError:
+            time.sleep(1 + attempt)
+    sys.exit("The API cannot be reached.")
+
+
+def start_generator(host, bucket):
     me = aws("ec2", "describe-instances", "--instance-ids", host)["Reservations"][0]["Instances"][0]
     tags = "ResourceType=instance,Tags=[{Key=Name,Value=gise-load},{Key=project,Value=gise}]"
     setup = ("#!/bin/bash\nshutdown -P +180\nmkdir -p /work\ncurl -fsSL https://github.com/grafana/k6/releases/"
@@ -89,7 +101,13 @@ def prepare():
     state = {"generator": generator, "host": host, "bucket": bucket, "run": uuid.uuid4().hex[:8]}
     STATE.write_text(json.dumps(state))
     print("generator", generator, flush=True)
+    return state
 
+
+def prepare():
+    smoke, host, bucket = api(), output("InstanceId"), output("ReleaseBucketName")
+    state = json.loads(STATE.read_text()) if STATE.exists() else start_generator(host, bucket)
+    generator = state["generator"]
     organizer = smoke.sign_in("load.organizer@example.com", "organizer")["AccessToken"]
     starts = datetime.now(UTC) + timedelta(days=330)
     stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -97,19 +115,19 @@ def prepare():
     def create(n):
         kind, city = ("CONCERT", "THEATRE", "SPORT")[n % 3], ("Istanbul", "Ankara", "Izmir")[n % 3]
         path = "/api/v1/events"
-        event = smoke.call("POST", path, organizer, {
+        event = patiently(smoke.call, "POST", path, organizer, {
             "name": f"Load Test Night {n}", "category": kind, "venue": f"Stage {n % 40}", "city": city,
             "description": "Generated for a load test. " * 12})[1]["id"]
-        date = smoke.call("POST", f"{path}/{event}/occurrences", organizer, {
+        date = patiently(smoke.call, "POST", f"{path}/{event}/occurrences", organizer, {
             "startsAt": stamp(starts + timedelta(days=n % 30)), "salesOpenAt": stamp(datetime.now(UTC) - timedelta(days=1)),
             "salesCloseAt": stamp(starts), "categories": [
                 {"name": "Standing", "price": 20000 + n * 100, "capacity": 200_000},
                 {"name": "Seat", "price": 50000 + n * 100, "capacity": 200_000}]})[1]
-        if smoke.call("PATCH", f"{path}/{event}", organizer, {"status": "PUBLISHED"})[0] != 200:
+        if patiently(smoke.call, "PATCH", f"{path}/{event}", organizer, {"status": "PUBLISHED"})[0] != 200:
             sys.exit("an event was not published")
         return event, date["categories"][0]["id"]
 
-    with ThreadPoolExecutor(12) as pool:
+    with ThreadPoolExecutor(8) as pool:
         made = list(pool.map(create, range(EVENTS)))
     state["events"], state["categories"] = [e for e, _ in made], [c for _, c in made][:100]
     STATE.write_text(json.dumps(state))
@@ -131,19 +149,20 @@ def upload(state):
     for name, text in files.items():
         subprocess.run(["aws", "s3", "cp", "--quiet", "-", f"s3://{state['bucket']}/load/{name}", "--region", REGION],
                        input=text, text=True, check=True)
-    remote(state["generator"], f"export PATH=$PATH:/snap/bin; aws s3 cp --recursive --quiet s3://{state['bucket']}/load /work")
+    remote(state["generator"], "set -e; export PATH=$PATH:/snap/bin; " + "; ".join(
+        f"aws s3 cp --only-show-errors s3://{state['bucket']}/load/{name} /work/{name}" for name in files))
     subprocess.run(["aws", "s3", "rm", "--quiet", f"s3://{state['bucket']}/load/data.json", "--region", REGION], check=True)
 
 
 COUNTERS = ("sum(dynamodb_calls_total)", 'sum by (service) (http_request_duration_seconds_count{job="services"})')
 
 
-def measure(state, name, scenario, vus, seconds=SECONDS, contended=False):
+def measure(state, name, scenario, vus, seconds=SECONDS, category=None):
     host = state["host"]
     base = f"https://{output('PublicIp').replace('.', '-')}.sslip.io"
     before = prometheus(host, *COUNTERS)
     command = (f"cd /work && SCENARIO={scenario} VUS={vus} DURATION={seconds}s BASE={base} DATA=/work/data.json "
-               f"{'CONTENDED=1 ' if contended else ''}k6 run --quiet load.js 2>&1 | grep -a SUMMARY")
+               f"RUN={uuid.uuid4().hex[:8]} {f'CATEGORY={category} ' if category else ''}k6 run --quiet load.js 2>&1 | grep -a SUMMARY")
     # Half way through, note which containers are busy.
     usage = f"sleep {seconds // 2}; docker stats --no-stream --format '{{{{.Name}}}} {{{{.CPUPerc}}}} {{{{.MemUsage}}}}'"
     started = datetime.now(UTC)
@@ -164,7 +183,9 @@ def measure(state, name, scenario, vus, seconds=SECONDS, contended=False):
         "requests": count("http_reqs"), "requestsPerSecond": round(k6["http_reqs"]["rate"], 1),
         "avgMs": round(duration["avg"], 1), "medianMs": round(duration["med"], 1), "p95Ms": round(duration["p(95)"], 1),
         "p99Ms": round(duration["p(99)"], 1), "maxMs": round(duration["max"], 1),
-        "businessRejections": count("business_rejections"), "infrastructureErrors": count("infrastructure_errors"),
+        "businessRejections": count("business_rejections"),
+        "bookingsCreated": count("bookings_created"), "unexpectedRejections": count("unexpected_rejections"),
+        "infrastructureErrors": count("infrastructure_errors"),
         "cacheHits": count("cache_hits"), "cacheMisses": count("cache_misses"), "cacheBypasses": count("cache_bypasses"),
         "dynamoDbCalls": round(after[0].get("", 0) - before[0].get("", 0)),
         "hostCpu": round(after[2].get("", 0), 3), "maxWaitingMessages": after[3].get("", 0), "waitingAfter": after[4],
@@ -192,8 +213,6 @@ def experiment_a(state):
     for vus in (10, 50, 100):
         measure(state, f"a-booking-{vus}", "booking", vus)
         drain(state)
-    measure(state, "a-booking-50-one-category", "booking", 50, contended=True)
-    drain(state)
 
 
 def experiment_b(state):
@@ -210,12 +229,62 @@ def experiment_b(state):
         measure(state, f"b-warm-{round_}", "details", 50)
 
 
+def experiment_stock(state):
+    """Everybody wants the same ticket category: first with plenty of tickets, then with 500."""
+    measure(state, "stock-one-category", "booking", 50, category=state["categories"][0])
+    drain(state)
+    smoke = api()
+    token = smoke.sign_in("load.organizer@example.com", "organizer")["AccessToken"]
+    now, starts = datetime.now(UTC), datetime.now(UTC) + timedelta(days=320)
+    stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+    event = state["events"][-1]
+    path = f"/api/v1/events/{event}"
+    scarce = smoke.call("POST", f"{path}/occurrences", token, {
+        "startsAt": stamp(starts), "salesOpenAt": stamp(now - timedelta(days=1)), "salesCloseAt": stamp(starts),
+        "categories": [{"name": "Last seats", "price": 10000, "capacity": 500}]})[1]["categories"][0]["id"]
+    measure(state, "stock-500-tickets", "booking", 50, category=scarce)
+    left = [c["available"] for o in smoke.call("GET", f"{path}/availability")[1] for c in o["categories"] if c["id"] == scarce]
+    sold = remote(state["host"], "docker exec gise-postgres-1 psql -U booking -Atc \"select coalesce(sum(quantity), 0) "
+                                 f"from bookings where category_id = '{scarce}' and status = 'CONFIRMED'\"").strip()
+    file = HERE / "results" / "stock-500-tickets.json"
+    result = json.loads(file.read_text()) | {"capacity": 500, "ticketsSoldInDatabase": int(sold), "ticketsLeft": left[0]}
+    file.write_text(json.dumps(result, indent=1) + "\n")
+    print(f"capacity 500, created {result['bookingsCreated']}, sold in the database {sold}, left {left[0]}", flush=True)
+    drain(state)
+
+
+def experiment_tuned(state):
+    """Search again, after the change described in docs/performance.md."""
+    measure(state, "warm-up", "search", 10, 15)
+    for vus in (10, 50, 100):
+        measure(state, f"tuned-search-{vus}", "search", vus)
+
+
+def experiment_scale(state):
+    """The same search load with one and with two copies of the catalog service."""
+    def copies(n):
+        remote(state["host"], f"cd /opt/gise/current && docker compose -f docker-compose.prod.yml up -d --wait --no-recreate "
+                              f"--scale catalog={n} catalog 2>&1 | tail -1; sleep 8")
+    try:
+        for n in (1, 2):
+            copies(n)
+            measure(state, "warm-up", "search", 10, 10)
+            measure(state, f"scale-search-50-copies-{n}", "search", 50)
+    finally:
+        copies(1)
+
+
 def clean(state):
     smoke = api()
     token = smoke.sign_in("load.organizer@example.com", "organizer")["AccessToken"]
-    with ThreadPoolExecutor(12) as pool:
-        answers = list(pool.map(lambda e: smoke.call("PATCH", f"/api/v1/events/{e}", token, {"status": "ARCHIVED"})[0],
-                                state["events"]))
+    published, cursor = [], ""
+    while cursor is not None:
+        page = patiently(smoke.call, "GET", f"/api/v1/organizer/events?limit=100{cursor and '&cursor=' + cursor}", token)[1]
+        published += [e["id"] for e in page["items"] if e["status"] == "PUBLISHED"]
+        cursor = page["nextCursor"]
+    with ThreadPoolExecutor(8) as pool:
+        answers = list(pool.map(lambda e: patiently(smoke.call, "PATCH", f"/api/v1/events/{e}", token,
+                                                    {"status": "ARCHIVED"})[0], published))
     print("archived", answers.count(200), "of", len(answers))
     aws("ec2", "terminate-instances", "--instance-ids", state["generator"])
     for name in ("organizer", *range(10)):
@@ -228,10 +297,11 @@ if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else ""
     if step == "prepare":
         prepare()
-    elif step in ("a", "b"):
+    elif step in ("a", "b", "stock", "scale", "tuned"):
         state = json.loads(STATE.read_text())
         upload(state)
-        (experiment_a if step == "a" else experiment_b)(state)
+        {"a": experiment_a, "b": experiment_b, "stock": experiment_stock, "scale": experiment_scale,
+         "tuned": experiment_tuned}[step](state)
     elif step == "clean":
         clean(json.loads(STATE.read_text()))
     else:

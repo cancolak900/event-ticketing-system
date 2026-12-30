@@ -1,0 +1,43 @@
+{
+ "scenario": "poison-message",
+ "failure": "A message without the required fields enters notification.bookings",
+ "expected": "It is tried three times and set aside; messages behind it are processed",
+ "startedAt": "2026-12-30T13:33:28Z",
+ "observed": [
+  {
+   "at": "2026-12-30T13:33:35Z",
+   "what": "next booking",
+   "value": 201,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:35Z",
+   "what": "seconds until its notification",
+   "value": 1.4,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:48Z",
+   "what": "seconds until the bad message is in the dead-letter queue",
+   "value": 12.8,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:50Z",
+   "what": "attempts in the worker log",
+   "value": [
+    "attempt 1 -> retry",
+    "attempt 2 -> retry",
+    "attempt 3 -> dead"
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:52Z",
+   "what": "repair: the test message is removed from the dead-letter queue",
+   "value": "purged"
+  }
+ ],
+ "finishedAt": "2026-12-30T13:33:52Z",
+ "passed": true
+}

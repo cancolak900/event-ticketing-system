@@ -9,6 +9,8 @@ const data = JSON.parse(open(DATA));
 const api = BASE + "/api/v1";
 
 const rejected = new Counter("business_rejections"); // a correct "no", for example 409 sold out
+const booked = new Counter("bookings_created");
+const unexpected = new Counter("unexpected_rejections"); // a 409 for any other reason than missing tickets
 const broken = new Counter("infrastructure_errors"); // 5xx, 429, timeouts and lost connections
 const hits = new Counter("cache_hits");
 const misses = new Counter("cache_misses");
@@ -33,13 +35,13 @@ const requests = {
   },
   details: () => http.get(`${api}/events/${pick(data.events)}`, { tags: { name: "details" } }),
   booking() {
-    // Every virtual user has its own ticket category, except when CONTENDED makes all of them want the same one.
-    const category = __ENV.CONTENDED ? data.categories[0] : data.categories[(__VU - 1) % data.categories.length];
+    // Every virtual user has its own ticket category, except when CATEGORY makes all of them want the same one.
+    const category = __ENV.CATEGORY || data.categories[(__VU - 1) % data.categories.length];
     return http.post(`${api}/bookings`, JSON.stringify({ categoryId: category, quantity: 1 }), {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${data.tokens[(__VU - 1) % data.tokens.length]}`,
-        "Idempotency-Key": `${data.run}-${VUS}-${__VU}-${__ITER}`,
+        "Idempotency-Key": `${__ENV.RUN}-${__VU}-${__ITER}`,
       },
       tags: { name: "booking" },
       responseCallback: http.expectedStatuses(200, 201, 409),
@@ -49,8 +51,12 @@ const requests = {
 
 export default function () {
   const r = requests[SCENARIO]();
-  if (r.status === 409) rejected.add(1);
-  else if (r.status === 0 || r.status === 429 || r.status >= 500) broken.add(1);
+  if (r.status === 409) {
+    rejected.add(1);
+    if (r.json("error.code") !== "NOT_ENOUGH_TICKETS") unexpected.add(1);
+  }
+  if (r.status === 201) booked.add(1);
+  if (r.status === 0 || r.status === 429 || r.status >= 500) broken.add(1);
   const cache = r.headers["X-Cache"];
   if (cache === "HIT") { hits.add(1); hitTime.add(r.timings.duration); }
   else if (cache === "MISS") { misses.add(1); missTime.add(r.timings.duration); }
