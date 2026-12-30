@@ -1,0 +1,116 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Gise - one EC2 host that runs the containers of docker-compose.prod.yml
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.small, c7i-flex.large, m7i-flex.large]
+  Image:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+  VpcId: { Type: "AWS::EC2::VPC::Id" }
+  CatalogTable: { Type: String }
+  NotificationTable: { Type: String }
+  MediaBucket: { Type: String }
+
+Resources:
+  # Only the web ports are open. Administration goes through Session Manager, so there is no SSH port or key.
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Gise public web traffic
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP redirect and certificates }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+
+  # Releases are uploaded here and fetched by the host.
+  ReleaseBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules: [{ Id: expire, Status: Enabled, ExpirationInDays: 14 }]
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+      Policies:
+        - PolicyName: gise
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:Scan]
+                Resource:
+                  - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CatalogTable}
+                  - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${CatalogTable}/index/*
+                  - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTable}
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource:
+                  - !Sub arn:aws:s3:::${MediaBucket}/uploads/*
+                  - !Sub arn:aws:s3:::${MediaBucket}/posters/*
+              - Effect: Allow  # lets S3 answer "not found" instead of "forbidden" for a missing upload
+                Action: s3:ListBucket
+                Resource: !Sub arn:aws:s3:::${MediaBucket}
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "${ReleaseBucket.Arn}/*"
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref Role] }
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: /gise/containers, RetentionInDays: 7 }
+
+  Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref Image
+      IamInstanceProfile: !Ref InstanceProfile
+      SecurityGroupIds: [!Ref SecurityGroup]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeType: gp3, VolumeSize: 20, Encrypted: true }
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 2 }  # 2: containers are one hop further
+      CreditSpecification: { CPUCredits: standard }  # never pay for burst credits
+      Tags: [{ Key: Name, Value: gise }]
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -eux
+          fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+          echo '/swapfile none swap sw 0 0' >> /etc/fstab
+          echo 'vm.swappiness=10' > /etc/sysctl.d/90-gise.conf && sysctl --system
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y docker.io docker-compose-v2 docker-buildx unzip curl
+          curl -fsS https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/aws.zip
+          unzip -q /tmp/aws.zip -d /tmp && /tmp/aws/install && rm -rf /tmp/aws /tmp/aws.zip
+          mkdir -p /opt/gise && touch /opt/gise/.ready
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties: { InstanceId: !Ref Instance }
+
+Outputs:
+  InstanceId: { Value: !Ref Instance }
+  PublicIp: { Value: !Ref Address }
+  ReleaseBucketName: { Value: !Ref ReleaseBucket }
