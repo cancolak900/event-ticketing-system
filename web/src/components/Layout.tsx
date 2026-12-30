@@ -39,6 +39,12 @@ export function Layout() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const update = () => root.classList.toggle("near-footer", scrollY > (root.scrollHeight - innerHeight) / 2 && scrollY > 0);
+    addEventListener("scroll", update, { passive: true });
+    return () => removeEventListener("scroll", update);
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col">

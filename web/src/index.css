@@ -24,14 +24,22 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; }
+  /* Seen when the page is pulled past its top or bottom: the colour of the header, then of the footer. */
+  html { scroll-behavior: smooth; overscroll-behavior-y: none; background: var(--color-pink); }
+  html.near-footer { background: var(--color-ink); }
   body {
     @apply bg-white font-sans text-ink antialiased;
     accent-color: var(--color-green);
     caret-color: var(--color-green);
   }
   ::selection { background: var(--color-ink); color: var(--color-pink); }
-  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-green); outline-offset: 2px; }
+  /* Text fields are focused by every click, so they show it on their own border instead of a frame. */
+  input:not([type="radio"], [type="file"]):focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--color-green);
+    box-shadow: var(--focus-shadow, 0 0 0 1px var(--color-green));
+  }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
   button:not(:disabled), summary, select { cursor: pointer; }

@@ -10,7 +10,7 @@ export function SearchTicket({ initial, onSearch }: { initial: Basics; onSearch:
   const id = useId();
   const set = (key: keyof Basics) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
   const submit = (e: FormEvent) => { e.preventDefault(); onSearch(values); };
-  const blank = "h-12 w-full border-b-2 border-ink bg-transparent text-base font-medium sm:text-lg placeholder:font-normal placeholder:text-ink-soft";
+  const blank = "h-12 w-full border-b-2 border-ink bg-transparent transition-shadow [--focus-shadow:0_2px_0_var(--color-green)] text-base font-medium sm:text-lg placeholder:font-normal placeholder:text-ink-soft";
   const label = "block text-sm font-semibold";
 
   return (
