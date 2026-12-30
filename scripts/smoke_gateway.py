@@ -130,7 +130,8 @@ def main():
     dates = event_url + "/occurrences"
     key = lambda: {"Idempotency-Key": str(uuid.uuid4())}
 
-    check("no token is stopped at the gateway", call("GET", "/api/v1/bookings")[0], 401)
+    status, body, _ = call("GET", "/api/v1/bookings")
+    check("no token is stopped at the gateway", (status, body["error"]["code"]), (401, "UNAUTHENTICATED"))
     status, body, _ = call("GET", "/api/v1/bookings", customer[:-8] + "AAAAAAAA")
     check("changed signature is refused", status, 401)
     check("ID token is refused by the service", call("GET", "/api/v1/bookings", customer_tokens["IdToken"])[0], 401)

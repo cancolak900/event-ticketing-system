@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 800" width="1250" height="800" role="img"><title>Deployment</title><style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1e293b}.n{font-size:14px;font-weight:600;text-anchor:middle}.s{font-size:12px;text-anchor:middle;fill:#475569}.g{font-size:12px;font-weight:600;fill:#475569}.l{font-size:12px;fill:#475569}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#334155"/></marker><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#b83268"/></marker></defs><rect width="1250" height="800" rx="12" fill="#fff"/>
+<rect x="520" y="24" width="150" height="50" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="595.0" y="46.5" class="n">Visitor</text><text x="595.0" y="61.5" class="s">browser</text>
+<rect x="790" y="24" width="170" height="50" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="875.0" y="46.5" class="n">Cloudflare DNS</text><text x="875.0" y="61.5" class="s">cancolak.dev</text>
+<rect x="1000" y="24" width="170" height="50" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="1085.0" y="46.5" class="n">Let&#x27;s Encrypt</text><text x="1085.0" y="61.5" class="s">certificate of the API</text>
+<polyline points="670,49 790,49" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<rect x="190" y="110" width="1045" height="630" rx="10" fill="none" stroke="#e08a1e" stroke-width="1.5" /><text x="202" y="130" class="g">AWS account</text>
+<rect x="205" y="150" width="215" height="120" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.5" /><text x="217" y="170" class="g">Global edge</text>
+<rect x="220" y="185" width="185" height="68" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="312.5" y="209.0" class="n">CloudFront</text><text x="312.5" y="224.0" class="s">tickets.cancolak.dev</text><text x="312.5" y="239.0" class="s">certificate from ACM</text>
+<rect x="445" y="150" width="775" height="575" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.5" /><text x="457" y="170" class="g">Region: Frankfurt</text>
+<rect x="460" y="185" width="210" height="525" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" /><text x="472" y="205" class="g">Managed services</text>
+<rect x="475" y="215" width="180" height="48" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="565.0" y="236.5" class="n">S3: web files</text><text x="565.0" y="251.5" class="s">private bucket</text>
+<rect x="475" y="277" width="180" height="48" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="565.0" y="298.5" class="n">S3: posters</text><text x="565.0" y="313.5" class="s">private bucket</text>
+<rect x="475" y="339" width="180" height="48" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="565.0" y="360.5" class="n">Cognito</text><text x="565.0" y="375.5" class="s">user pool, organizer group</text>
+<rect x="475" y="401" width="180" height="48" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="565.0" y="422.5" class="n">DynamoDB</text><text x="565.0" y="437.5" class="s">2 tables, by IAM role</text>
+<rect x="475" y="463" width="180" height="48" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="565.0" y="484.5" class="n">Lambda</text><text x="565.0" y="499.5" class="s">reminders</text>
+<rect x="475" y="525" width="180" height="48" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="565.0" y="546.5" class="n">EventBridge Scheduler</text><text x="565.0" y="561.5" class="s">every hour</text>
+<rect x="475" y="587" width="180" height="48" rx="7" fill="#eef1f4" stroke="#64748b" stroke-width="1.5"/><text x="565.0" y="608.5" class="n">CloudWatch Logs</text><text x="565.0" y="623.5" class="s">kept for 7 days</text>
+<rect x="475" y="649" width="180" height="48" rx="7" fill="#eef1f4" stroke="#64748b" stroke-width="1.5"/><text x="565.0" y="670.5" class="n">Session Manager</text><text x="565.0" y="685.5" class="s">no SSH port</text>
+<polyline points="405,210 475,232" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="405,235 475,295" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="300" y="292" class="l" text-anchor="middle">only CloudFront</text>
+<text x="300" y="306" class="l" text-anchor="middle">can read the buckets</text>
+<polyline points="565,525 565,511" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<polyline points="565,463 565,449" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="540,74 540,92 312,92 312,185" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="420" y="86" class="l" text-anchor="middle">HTTPS</text>
+<polyline points="590,74 590,185" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="582" y="127" class="l" text-anchor="end">HTTPS: sign-in,</text>
+<text x="582" y="141" class="l" text-anchor="end">signed poster upload</text>
+<rect x="700" y="185" width="505" height="525" rx="10" fill="none" stroke="#2b6cb0" stroke-width="1.5" /><text x="712" y="205" class="g">VPC, public subnet</text>
+<rect x="712" y="215" width="481" height="483" rx="10" fill="none" stroke="#b83268" stroke-width="1.5" stroke-dasharray="6 4"/><text x="724" y="235" class="g">Security group: ports 80, 443</text>
+<rect x="724" y="245" width="457" height="441" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" /><text x="736" y="265" class="g">EC2 t3.small, Docker</text>
+<polyline points="640,74 640,100 895,100 895,282" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="735" y="94" class="l" text-anchor="middle">HTTPS</text>
+<rect x="740" y="282" width="200" height="52" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="840.0" y="305.5" class="n">caddy</text><text x="840.0" y="320.5" class="s">tickets-api.cancolak.dev</text>
+<rect x="740" y="358" width="200" height="52" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="840.0" y="381.5" class="n">gateway</text><text x="840.0" y="396.5" class="s">Kong</text>
+<polyline points="840,334 840,358" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="925,282 925,130 1085,130 1085,74" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<rect x="965" y="282" width="200" height="128" rx="7" fill="#eef1f4" stroke="#64748b" stroke-width="1.5"/><text x="1065.0" y="321.0" class="n">Monitoring</text><text x="1065.0" y="336.0" class="s">prometheus</text><text x="1065.0" y="351.0" class="s">grafana</text><text x="1065.0" y="366.0" class="s">node-exporter</text><text x="1065.0" y="381.0" class="s">ports open on the host only</text>
+<rect x="740" y="446" width="137" height="44" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="808.5" y="473.0" class="n">catalog</text>
+<rect x="740" y="516" width="137" height="44" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="808.5" y="543.0" class="n">catalog-worker</text>
+<rect x="884" y="446" width="137" height="44" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="952.5" y="473.0" class="n">booking</text>
+<rect x="884" y="516" width="137" height="44" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="952.5" y="543.0" class="n">booking-worker</text>
+<rect x="1028" y="446" width="137" height="44" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="1096.5" y="473.0" class="n">notification</text>
+<rect x="1028" y="516" width="137" height="44" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="1096.5" y="543.0" class="n">notification-worker</text>
+<rect x="740" y="602" width="101" height="44" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="790.5" y="629.0" class="n">postgres</text>
+<rect x="848" y="602" width="101" height="44" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="898.5" y="629.0" class="n">redis</text>
+<rect x="956" y="602" width="101" height="44" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="1006.5" y="629.0" class="n">rabbitmq</text>
+<rect x="1064" y="602" width="101" height="44" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="1114.5" y="629.0" class="n">meilisearch</text>
+<polyline points="840,410 840,446" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="850" y="433" class="l" text-anchor="start">routes by path to the three services</text>
+<polyline points="952,560 952,602" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="962" y="586" class="l" text-anchor="start">inside the Docker network only</text>
+<text x="740" y="667" class="l" text-anchor="start">Volumes on an encrypted 20 GB disk</text>
+<polyline points="724,425 655,425" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="724,611 655,611" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<polyline points="655,673 724,673" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<rect x="20" y="645" width="150" height="56" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="95.0" y="678.0" class="n">Administrator</text>
+<polyline points="170,673 475,673" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="320" y="665" class="l" text-anchor="middle">AWS sign-in</text>
+<polyline points="190,770 234,770" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="244" y="774" class="l" text-anchor="start">synchronous: the caller waits</text>
+<polyline points="440,770 484,770" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="494" y="774" class="l" text-anchor="start">asynchronous: happens later</text>
+</svg>

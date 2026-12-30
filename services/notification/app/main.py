@@ -29,6 +29,12 @@ class Schema(BaseModel):
 
 
 class NotificationOut(Schema):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "id": "0d6f2b1c-8a35-4e79-b1f4-7c2e9a5d3b60", "kind": "BookingCreated",
+        "title": "You are booked for Blue Hour Trio", "reference": "GS-7K4M9QXA",
+        "text": "2 tickets, Standing, 19 Feb 2027, 20:30. Paid ₺765.00. Your reference is GS-7K4M9QXA.",
+        "createdAt": "2027-01-20T09:12:44Z"}]})
+
     id: str
     kind: str
     title: str

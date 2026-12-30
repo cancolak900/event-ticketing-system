@@ -38,6 +38,12 @@ class EventPatch(Input):
 
 
 class EventOut(Schema):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "id": "5a1c9e3b7d2f4860a1b2c3d4e5f60718", "name": "Blue Hour Trio", "category": "CONCERT",
+        "venue": "Yeldeğirmeni Sahnesi", "city": "Istanbul", "description": "Late-night standards.",
+        "status": "PUBLISHED", "posterUrl": "https://media.example.com/posters/blue-hour.jpg", "rating": 4.7,
+        "reviewCount": 3, "updatedAt": "2027-01-15T07:00:00Z"}]})
+
     id: str
     name: str
     category: Category
@@ -88,6 +94,12 @@ class EventSummary(Schema):
     With `sort=price` (`-price`) it is the cheapest (dearest) matching ticket of all dates.
     """
 
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "id": "5a1c9e3b7d2f4860a1b2c3d4e5f60718", "name": "Blue Hour Trio", "category": "CONCERT",
+        "venue": "Yeldeğirmeni Sahnesi", "city": "Istanbul",
+        "posterUrl": "https://media.example.com/posters/blue-hour.jpg", "rating": 4.7, "reviewCount": 3,
+        "startsAt": "2027-02-19T17:30:00Z", "ticketName": "Standing", "price": 45000, "memberPrice": 38250}]})
+
     id: str
     name: str
     category: Category
@@ -117,6 +129,10 @@ class ReviewIn(Input):
 
 
 class ReviewOut(Schema):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "id": "9c4e1a7b2d5f48306b1c2d3e4f5a6071", "author": "Mert T.", "rating": 5,
+        "comment": "Small room, great sound.", "createdAt": "2027-02-20T10:05:00Z"}]})
+
     id: str
     author: str
     rating: int

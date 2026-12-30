@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 820" width="1210" height="820" role="img"><title>System architecture</title><style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1e293b}.n{font-size:14px;font-weight:600;text-anchor:middle}.s{font-size:12px;text-anchor:middle;fill:#475569}.g{font-size:12px;font-weight:600;fill:#475569}.l{font-size:12px;fill:#475569}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#334155"/></marker><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#b83268"/></marker></defs><rect width="1210" height="820" rx="12" fill="#fff"/>
+<rect x="470" y="24" width="260" height="54" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="600.0" y="48.5" class="n">Web app in the browser</text><text x="600.0" y="63.5" class="s">React</text>
+<rect x="40" y="140" width="180" height="56" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="130.0" y="165.5" class="n">Amazon Cognito</text><text x="130.0" y="180.5" class="s">sign-up, sign-in, tokens</text>
+<rect x="470" y="140" width="260" height="56" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="600.0" y="165.5" class="n">API gateway</text><text x="600.0" y="180.5" class="s">Caddy: TLS. Kong: tokens, limits, routes</text>
+<rect x="1000" y="140" width="150" height="56" rx="7" fill="#e3eefc" stroke="#2b6cb0" stroke-width="1.5"/><text x="1075.0" y="165.5" class="n">CloudFront</text><text x="1075.0" y="180.5" class="s">pages, posters</text>
+<polyline points="470,51 130,51 130,140" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="600,78 600,140" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="730,60 1075,60 1075,140" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="730,40 1175,40 1175,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="1168" y="98" class="l" text-anchor="end">poster upload,</text>
+<text x="1168" y="112" class="l" text-anchor="end">signed form</text>
+<rect x="40" y="270" width="180" height="56" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="130.0" y="303.0" class="n">Notification API</text>
+<rect x="500" y="270" width="200" height="56" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="600.0" y="303.0" class="n">Booking API</text>
+<rect x="760" y="270" width="305" height="56" rx="7" fill="#eeeafd" stroke="#6d5bd0" stroke-width="1.5"/><text x="912.5" y="303.0" class="n">Catalog API</text>
+<polyline points="600,196 600,270" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="600,233 130,233 130,270" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="600,233 900,233 900,270" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="700,298 760,298" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="730" y="290" class="l" text-anchor="middle">owner?*</text>
+<rect x="40" y="400" width="360" height="60" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="220.0" y="427.5" class="n">DynamoDB</text><text x="220.0" y="442.5" class="s">notifications, reminder records</text>
+<rect x="500" y="400" width="200" height="60" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="600.0" y="427.5" class="n">PostgreSQL</text><text x="600.0" y="442.5" class="s">stock, bookings, outbox</text>
+<rect x="760" y="400" width="125" height="60" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="822.5" y="427.5" class="n">DynamoDB</text><text x="822.5" y="442.5" class="s">events, reviews</text>
+<rect x="895" y="400" width="80" height="60" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="935.0" y="427.5" class="n">Redis</text><text x="935.0" y="442.5" class="s">cache</text>
+<rect x="985" y="400" width="95" height="60" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="1032.5" y="427.5" class="n">Meilisearch</text><text x="1032.5" y="442.5" class="s">search</text>
+<rect x="1095" y="400" width="95" height="60" rx="7" fill="#fff3d6" stroke="#b7791f" stroke-width="1.5"/><text x="1142.5" y="427.5" class="n">S3</text><text x="1142.5" y="442.5" class="s">files</text>
+<polyline points="130,326 130,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="600,326 600,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="822,326 822,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="935,326 935,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="1032,326 1032,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="1065,298 1110,298 1110,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="1142,196 1142,400" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<rect x="40" y="540" width="180" height="56" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="130.0" y="573.0" class="n">Notification worker</text>
+<rect x="500" y="540" width="200" height="56" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="600.0" y="573.0" class="n">Booking worker</text>
+<rect x="760" y="540" width="305" height="56" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="912.5" y="573.0" class="n">Catalog worker</text>
+<rect x="250" y="540" width="150" height="56" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="325.0" y="565.5" class="n">AWS Lambda</text><text x="325.0" y="580.5" class="s">reminders</text>
+<rect x="250" y="626" width="150" height="50" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="325.0" y="648.5" class="n">Scheduler</text><text x="325.0" y="663.5" class="s">every hour</text>
+<polyline points="130,540 130,460" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="325,540 325,460" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="325,626 325,596" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<polyline points="550,460 550,540" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="543" y="504" class="l" text-anchor="end">outbox</text>
+<polyline points="650,540 650,460" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="790,460 790,540" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="783" y="504" class="l" text-anchor="end">outbox</text>
+<polyline points="850,540 850,460" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="935,540 935,460" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<polyline points="1032,540 1032,460" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<rect x="40" y="712" width="1025" height="50" rx="7" fill="#fde4ec" stroke="#b83268" stroke-width="1.5"/><text x="552.5" y="734.5" class="n">RabbitMQ</text><text x="552.5" y="749.5" class="s">topic exchange gise.events, one durable queue for each task, retry and dead-letter queues</text>
+<polyline points="130,712 130,596" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="122" y="652" class="l" text-anchor="end">booking</text>
+<text x="122" y="666" class="l" text-anchor="end">events</text>
+<polyline points="550,596 550,712" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="543" y="640" class="l" text-anchor="end">booking events,</text>
+<text x="543" y="654" class="l" text-anchor="end">stock changes</text>
+<polyline points="650,712 650,596" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="657" y="646" class="l" text-anchor="start">event</text>
+<text x="657" y="660" class="l" text-anchor="start">changes</text>
+<polyline points="790,596 790,712" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="797" y="640" class="l" text-anchor="start">event changes,</text>
+<text x="797" y="654" class="l" text-anchor="start">reviews</text>
+<polyline points="1000,712 1000,596" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="993" y="640" class="l" text-anchor="end">stock, bookings,</text>
+<text x="993" y="654" class="l" text-anchor="end">events, reviews</text>
+<polyline points="40,792 84,792" fill="none" stroke="#334155" stroke-width="1.6"  marker-end="url(#a)"/>
+<text x="94" y="796" class="l" text-anchor="start">synchronous: the caller waits</text>
+<polyline points="290,792 334,792" fill="none" stroke="#b83268" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d)"/>
+<text x="344" y="796" class="l" text-anchor="start">asynchronous: happens later</text>
+<text x="560" y="796" class="l" text-anchor="start">* Booking asks Catalog who owns an event only if its own copy has not arrived yet.</text>
+</svg>
