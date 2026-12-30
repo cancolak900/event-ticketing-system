@@ -83,7 +83,10 @@ class PosterConfirmIn(Input):
 
 
 class EventSummary(Schema):
-    """An event with its cheapest ticket category that matches the search (or the dearest for `sort=-price`)."""
+    """An event with its next matching date and the cheapest ticket of that date.
+
+    With `sort=price` (`-price`) it is the cheapest (dearest) matching ticket of all dates.
+    """
 
     id: str
     name: str

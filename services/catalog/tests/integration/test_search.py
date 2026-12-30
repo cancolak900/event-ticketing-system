@@ -43,13 +43,23 @@ def test_price_and_stock_must_match_in_the_same_category(create, offer, find, wo
     assert find(quantity=2)["items"][0]["price"] == 90000
 
 
-def test_event_appears_once_with_its_cheapest_match(create, offer, find, word):
+def test_event_appears_once_with_its_next_date(create, offer, find, word):
     event = create(name=word)
-    for price in (70000, 45000, 60000):
-        offer(event, price=price)
-    for sort in (None, "price", "date", "-rating"):
+    offer(event, price=45000, in_days=20)
+    offer(event, price=60000, in_days=5)
+    for sort, price in ((None, 60000), ("date", 60000), ("-rating", 60000), ("price", 45000), ("-price", 60000)):
         page = find(**({"sort": sort} if sort else {}))
-        assert (page["totalItems"], page["items"][0]["price"]) == (1, 45000), sort
+        assert (page["totalItems"], page["items"][0]["price"]) == (1, price), sort
+
+
+def test_date_order_follows_the_date_shown(create, offer, find, word):
+    early, middle = create(name=f"{word} early"), create(name=f"{word} middle")
+    offer(early, price=90000, in_days=2)
+    offer(early, price=10000, in_days=40)  # cheaper, but must not move the event behind the other one
+    offer(middle, price=50000, in_days=10)
+    page = find(sort="date")
+    assert names(page) == [f"{word} early", f"{word} middle"]
+    assert [e["startsAt"] for e in page["items"]] == sorted(e["startsAt"] for e in page["items"])
 
 
 def test_search_covers_city_and_tolerates_typos(create, offer, client, word):

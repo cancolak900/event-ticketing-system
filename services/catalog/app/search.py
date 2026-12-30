@@ -27,7 +27,11 @@ INDEX_SETTINGS = {
     "rankingRules": ["sort", "words", "typo", "proximity", "attribute", "exactness"],
     "pagination": {"maxTotalHits": 10_000},
 }
-SORTS = {"price": "price:asc", "-price": "price:desc", "-rating": "rating:desc", "date": "startsAt:asc"}
+# The first document of an event in this order is the one shown: its next date with the cheapest ticket of that date,
+# or its cheapest (dearest) ticket when sorting by price.
+NEXT_DATE = ["startsAt:asc", "price:asc"]
+SORTS = {"price": ["price:asc", "startsAt:asc"], "-price": ["price:desc", "startsAt:asc"],
+         "-rating": ["rating:desc", *NEXT_DATE], "date": NEXT_DATE}
 
 
 class SearchIndex:
@@ -98,16 +102,16 @@ class SearchIndex:
             filters.append(f'category = "{category}"')
         if min_rating is not None:
             filters.append(f"rating >= {min_rating}")
-        order = SORTS[sort] if sort else (None if q else SORTS["date"])
-        found = self._search(q=q or "", filter=filters, sort=[order] if order else [], page=page,
+        order = SORTS[sort] if sort else ([] if q else NEXT_DATE)
+        found = self._search(q=q or "", filter=filters, sort=order, page=page,
                              hitsPerPage=page_size, matchingStrategy="all")
         hits = found["hits"]
-        if hits and sort not in ("price", "-price"):
-            # The hit kept for an event is any matching category. Show the cheapest matching one instead.
+        if hits and not order:
+            # By relevance, the document kept for an event is any matching one. Show its next date instead.
             ids = ", ".join(f'"{h["eventId"]}"' for h in hits)
-            cheapest = self._search(q=q or "", filter=[*filters, f"eventId IN [{ids}]"], sort=["price:asc"],
-                                    limit=len(hits), matchingStrategy="all")["hits"]
-            by_event = {h["eventId"]: h for h in cheapest}
+            shown = self._search(q=q or "", filter=[*filters, f"eventId IN [{ids}]"], sort=NEXT_DATE,
+                                 limit=len(hits), matchingStrategy="all")["hits"]
+            by_event = {h["eventId"]: h for h in shown}
             hits = [by_event.get(h["eventId"], h) for h in hits]
         return hits, found["totalHits"]
 
