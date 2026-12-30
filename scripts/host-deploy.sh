@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Runs on the EC2 host as root, started by scripts/deploy.sh from inside an unpacked release.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+secrets=/opt/gise/secrets.env
+
+# Passwords are generated here once and never leave the host.
+if [ ! -f "$secrets" ]; then
+  (umask 077; for name in POSTGRES_PASSWORD RABBITMQ_PASSWORD MEILI_MASTER_KEY; do
+    echo "$name=$(openssl rand -hex 24)"
+  done > "$secrets")
+fi
+(umask 077; cat "$secrets" settings.env > .env)
+
+export COMPOSE_FILE=docker-compose.prod.yml COMPOSE_PARALLEL_LIMIT=2
+docker compose build --quiet
+docker compose up -d --remove-orphans --wait --wait-timeout 300
+# A new template or new Cognito keys only take effect when Kong starts again.
+if ! docker compose exec -T gateway sh -c 'cat /config/kong.yml' </dev/null | sha256sum | cmp -s - /opt/gise/kong.sha; then
+  docker compose restart gateway
+  docker compose exec -T gateway sh -c 'cat /config/kong.yml' </dev/null | sha256sum > /opt/gise/kong.sha
+fi
+docker image prune -f >/dev/null
+docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+free -m | head -3
