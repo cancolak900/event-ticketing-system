@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anybody/wdth.css";
+@import "@fontsource-variable/albert-sans/index.css";
+
+/* Colours come from printed box-office tickets: one paper stock per category, dark ink, green for actions. */
+@theme {
+  --font-sans: "Albert Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anybody Variable", "Albert Sans Variable", sans-serif;
+
+  --color-ink: #2b0a1a;
+  --color-ink-soft: #6b4656;
+  --color-line: #e6d3da;
+  --color-wash: #fdf1f5;
+  --color-pink: #ffb8cc;
+  --color-sky: #a9ccff;
+  --color-lime: #dce775;
+  --color-green: #00664a;
+  --color-green-dark: #004c37;
+  --color-green-wash: #e0f3ea;
+  --color-error: #b3261e;
+  --color-error-wash: #fdeceb;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    accent-color: var(--color-green);
+    caret-color: var(--color-green);
+  }
+  ::selection { background: var(--color-ink); color: var(--color-pink); }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 850;
+  font-stretch: 130%;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+@utility num { font-variant-numeric: tabular-nums; }
+@utility page { @apply mx-auto w-full max-w-[80rem] px-5 sm:px-8; }
+
+/* A ticket is two pieces of paper that meet at a perforation; each has a bite in the corners they share. */
+.ticket { display: flex; flex-direction: column; }
+.ticket-main, .ticket-stub { position: relative; --bite: 11px; mask-repeat: no-repeat; mask-size: 51% 100%; }
+.ticket-main {
+  mask-image: radial-gradient(circle var(--bite) at 0 100%, #0000 97%, #000), radial-gradient(circle var(--bite) at 100% 100%, #0000 97%, #000);
+  mask-position: left, right;
+}
+.ticket-stub {
+  mask-image: radial-gradient(circle var(--bite) at 0 0, #0000 97%, #000), radial-gradient(circle var(--bite) at 100% 0, #0000 97%, #000);
+  mask-position: left, right;
+}
+.ticket-stub::before {
+  content: "";
+  position: absolute;
+  inset: 0 16px auto;
+  border-top: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
+}
+@media (width >= 48rem) {
+  .ticket { flex-direction: row; }
+  .ticket-main, .ticket-stub { mask-size: 100% 51%; }
+  .ticket-main {
+    flex: 1;
+    min-width: 0;
+    mask-image: radial-gradient(circle var(--bite) at 100% 0, #0000 97%, #000), radial-gradient(circle var(--bite) at 100% 100%, #0000 97%, #000);
+    mask-position: top, bottom;
+  }
+  .ticket-stub {
+    flex: none;
+    mask-image: radial-gradient(circle var(--bite) at 0 0, #0000 97%, #000), radial-gradient(circle var(--bite) at 0 100%, #0000 97%, #000);
+    mask-position: top, bottom;
+  }
+  .ticket-stub::before { inset: 16px auto 16px 0; border-top: 0; border-left: 2px dashed color-mix(in srgb, currentColor 45%, transparent); }
+}
+
+/* The one big movement: after a booking the stub is torn off and handed over. */
+@media (prefers-reduced-motion: no-preference) {
+  .ticket-torn .ticket-stub { transform-origin: 0 100%; animation: tear 1100ms var(--ease-out) 350ms both; }
+  .ticket-torn .ticket-main { animation: tear-main 1100ms var(--ease-out) 350ms both; }
+  .poster-wall > * { animation: paste 700ms var(--ease-out) both; animation-delay: calc(var(--i) * 60ms); }
+}
+@keyframes tear {
+  0% { transform: none; }
+  30% { transform: rotate(3.5deg); }
+  100% { transform: translate(14px, 4px) rotate(2.2deg); }
+}
+@keyframes tear-main { 0%, 25% { transform: none; } 100% { transform: rotate(-0.4deg); } }
+@keyframes paste { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+::view-transition-group(poster) { animation-duration: 450ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .animate-pulse { animation: none; }
+}
