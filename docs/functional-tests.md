@@ -21,9 +21,9 @@ These scenarios run through the public address of the AWS deployment with real C
 | Part | Unit | Integration | What they cover |
 |---|---:|---:|---|
 | Booking | 31 | 34 | Prices, dates, concurrent sales, idempotency, ownership, outbox |
-| Catalog | 23 | 34 | Cache, search, reviews, posters, tokens |
+| Catalog | 23 | 34 (2 skipped) | Cache, search, reviews, posters, tokens |
 | Notification | 14 | 11 | Repeated and late messages, retries, dead letters |
 | Reminder function | 4 | | One reminder per booking and date |
 | Web app | 12 | | Prices, typed amounts, Istanbul dates |
 
-Two of the catalog tests need a real S3 bucket and are skipped by default.
+Two of the catalog tests need a real S3 bucket and are skipped by default, so 77 of the 79 integration tests run.

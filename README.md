@@ -4,6 +4,8 @@ An event ticketing platform. Organizers publish events, set ticket prices and ca
 
 **Live:** [web app](https://tickets.cancolak.dev) · API: `https://tickets-api.cancolak.dev/api/v1` · Swagger: [catalog](https://tickets-api.cancolak.dev/api/v1/catalog/docs), [booking](https://tickets-api.cancolak.dev/api/v1/booking/docs), [notification](https://tickets-api.cancolak.dev/api/v1/notification/docs)
 
+Anybody can sign up as a customer. Demo accounts for a customer and an organizer are shared privately and are not in this repository.
+
 ![Home page](docs/screenshots/home.png)
 
 **Contents:** [How it is built](#how-it-is-built) · [Data](#data) · [Rules](#rules) · [Run it locally](#run-it-locally) · [Tests and results](#tests-and-results) · [Deploy to AWS](#deploy-to-aws) · [Monitoring](#monitoring) · [Costs](#costs) · [Architecture questions](#architecture-questions) · [Problems along the way](#problems-along-the-way) · [Known limits](#known-limits)
@@ -30,9 +32,9 @@ An event ticketing platform. Organizers publish events, set ticket prices and ca
 | Messages | RabbitMQ | Retry queues and dead-letter queues without extra code |
 | Reminders | AWS Lambda, EventBridge Scheduler | Runs a moment each hour, without the host |
 | Posters and web files | S3, CloudFront | Private storage, delivered from the edge |
-| Web app ([mockups](docs/mockups/README.md)) | React, TypeScript, Tailwind CSS | |
+| Web app ([mockups](docs/mockups/README.md)) | React, TypeScript, Tailwind CSS | Static files, so the pages need no server. Types catch mistakes in API data early. |
 | Hosting | EC2 with Docker Compose, CloudFormation | The cheapest way to run all parts for real |
-| Monitoring | Prometheus, Grafana, CloudWatch Logs | |
+| Monitoring | Prometheus, Grafana, CloudWatch Logs | Metrics show what is slow, and logs show why. The logs stay available if the host stops. |
 
 ## Data
 
@@ -76,7 +78,7 @@ For the web app, copy `web/.env.example` to `web/.env.local`, fill in the pool a
 | Unit and integration tests | 72 unit tests and 77 integration tests of the services and the function, 12 unit tests of the web app, all passed. Two more need a real S3 bucket and are skipped by default. |
 | [Functional tests](docs/functional-tests.md) | Nine scenarios on AWS, 33 of 33 checks passed |
 | [Failure tests](docs/failure-tests.md) | Redis, a consumer and search were stopped, a message was repeated and one was broken. Bookings worked in every case, and nothing was lost. |
-| [Load tests](docs/performance.md) | At 10, 50 and 100 users: about 170 searches and 40 bookings a second without a failed request. 50 users competing for 500 tickets bought exactly 500. |
+| [Load tests](docs/performance.md) | At 10, 50 and 100 users: about 170 searches and 40 bookings a second, with 0 failed requests. In the later runs with faster search, 1 of 27,312 requests failed. 50 users competing for 500 tickets bought exactly 500. |
 | [Cache test](docs/performance.md#experiment-b-with-and-without-redis) | With Redis, event details went from 299 to 533 requests a second and from 166 to 93 ms, without reading DynamoDB |
 
 ## Deploy to AWS
@@ -156,10 +158,11 @@ Synchronous is everything a person waits for: search, event details, prices, boo
 
 These answers were [tested on the running system](docs/failure-tests.md):
 
-| Stopped | What customers noticed | Recovery |
+| Stopped or broken | What customers noticed | Recovery |
 |---|---|---|
 | Notification worker | Nothing at first. Five bookings succeeded, and five messages waited in the queue. | All five notifications within a second of the restart |
 | Redis | Nothing. Event details came from DynamoDB. | The cache filled itself after 1.4 s |
+| Nothing: `BookingCreated` was sent three extra times | Nothing. There is one notification, not four. | Nothing to repair |
 | Meilisearch | No search, with a clear message. Event pages and bookings worked. | Changes made in between appeared after 1.4 s |
 | A message that cannot be processed | One missing notification. The queue went on. | Moved aside after three attempts, for a person to look at |
 
