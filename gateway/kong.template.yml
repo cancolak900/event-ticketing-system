@@ -1,0 +1,46 @@
+# Kong declarative configuration (DB-less). render.py fills in the two __PLACEHOLDERS__.
+# Every client-facing route is under /api/v1. /internal and /health are not routed.
+_format_version: "3.0"
+
+consumers:
+  - username: cognito
+    jwt_secrets: __JWT_CREDENTIALS__
+
+plugins:
+  - name: correlation-id
+    config: { header_name: X-Request-ID, generator: uuid, echo_downstream: true }
+  - name: cors
+    config:
+      origins: __CORS_ORIGINS__
+      methods: [GET, POST, PATCH, DELETE, OPTIONS]
+      headers: [Authorization, Content-Type, Idempotency-Key]
+      exposed_headers: [X-Request-ID, X-Cache, Location, Retry-After]
+      max_age: 3600
+  - name: rate-limiting
+    config: { minute: 300, limit_by: ip, policy: local }
+
+services:
+  - name: booking
+    url: http://booking:8000
+    connect_timeout: 3000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 0   # never replay a write behind the client's back
+    routes:
+      - name: booking-public
+        paths: ["~/api/v1/events/[^/]+/availability$", "/api/v1/booking/docs", "/api/v1/booking/openapi.json"]
+        methods: [GET, OPTIONS]
+        strip_path: false
+      - name: booking-protected
+        paths:
+          - /api/v1/quotes
+          - /api/v1/bookings
+          - /api/v1/occurrences
+          - /api/v1/ticket-categories
+          - "~/api/v1/events/[^/]+/occurrences$"
+          - "~/api/v1/organizer/events/[^/]+/bookings$"
+        strip_path: false
+        plugins:
+          - name: jwt
+            # kid is read from the token header and selects the matching Cognito key.
+            config: { key_claim_name: kid, claims_to_verify: [exp], run_on_preflight: false }
