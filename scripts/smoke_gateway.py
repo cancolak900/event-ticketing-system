@@ -7,6 +7,7 @@ password is DEMO_PASSWORD in .env. Every run creates its own event.
 import json
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -65,6 +66,14 @@ def check(name, actual, expected):
     print(f"{'PASS' if ok else 'FAIL'}  {name}: {actual}" + ("" if ok else f" (expected {expected})"))
 
 
+def eventually(read, expected, seconds=10):
+    """Asynchronous results: ask until the answer is right or time is up."""
+    deadline = time.monotonic() + seconds
+    while (value := read()) != expected and time.monotonic() < deadline:
+        time.sleep(0.3)
+    return value
+
+
 def main():
     with ThreadPoolExecutor(2) as pool:
         organizer_login = pool.submit(sign_in, "organizer@example.com", "organizer")
@@ -120,9 +129,16 @@ def main():
     check("public availability shows none left", left(), [0])
     check("cancel", call("POST", f"/api/v1/bookings/{booking['reference']}/cancel", customer)[1]["status"], "CANCELLED")
     check("cancelled tickets are back on sale", left(), [2])
+    mine = lambda: sorted(n["kind"] for n in call("GET", "/api/v1/notifications?limit=100", customer)[1]["items"]
+                          if n["reference"] == booking["reference"])
+    check("confirmation and cancellation notifications arrive", eventually(mine, ["BookingCancelled", "BookingCreated"]),
+          ["BookingCancelled", "BookingCreated"])
+    call("PATCH", event_url, organizer, {"status": "ARCHIVED"})
+    check("booking service learns that the event is archived", eventually(lambda: call("GET", event_url + "/availability")[1], []), [])
     status, page, _ = call("GET", f"/api/v1/organizer/events/{event['id']}/bookings", organizer)
     check("organizer sees the bookings", (status, page["totalItems"]), (200, 4))
-    check("Swagger UIs are reachable", [call("GET", f"/api/v1/{s}/docs")[0] for s in ("booking", "catalog")], [200, 200])
+    check("Swagger UIs are reachable", [call("GET", f"/api/v1/{s}/docs")[0] for s in ("booking", "catalog", "notification")],
+          [200] * 3)
     check("health is not exposed", call("GET", "/health")[0], 404)
     sys.exit(f"{failures} checks failed" if failures else 0)
 

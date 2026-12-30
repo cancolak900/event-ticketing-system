@@ -38,7 +38,7 @@ services:
           - /api/v1/occurrences
           - /api/v1/ticket-categories
           - "~/api/v1/events/[^/]+/occurrences$"
-          - "~/api/v1/organizer/events/[^/]+/bookings$"
+          - "~/api/v1/organizer/events/[^/]+/(bookings|occurrences)$"
         strip_path: false
         plugins:
           - name: jwt
@@ -72,5 +72,21 @@ services:
         paths:
           - "~/api/v1/events/[^/]+/(poster|poster-uploads)$"
           - "~/api/v1/organizer/events(/[^/]+)?$"
+        strip_path: false
+        plugins: *authenticated
+
+  - name: notification
+    url: http://notification:8000
+    connect_timeout: 3000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 0
+    routes:
+      - name: notification-public
+        paths: ["/api/v1/notification/docs", "/api/v1/notification/openapi.json"]
+        methods: [GET, OPTIONS]
+        strip_path: false
+      - name: notification-protected
+        paths: ["~/api/v1/notifications$"]
         strip_path: false
         plugins: *authenticated
