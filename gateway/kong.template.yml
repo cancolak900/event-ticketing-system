@@ -1,4 +1,4 @@
-# Kong declarative configuration (DB-less). render.py fills in the two __PLACEHOLDERS__.
+# Kong declarative configuration (DB-less). render.py fills in the __PLACEHOLDERS__.
 # Every client-facing route is under /api/v1. /internal and /health are not routed.
 _format_version: "3.0"
 
@@ -17,7 +17,7 @@ plugins:
       exposed_headers: [X-Request-ID, X-Cache, Location, Retry-After]
       max_age: 3600
   - name: rate-limiting
-    config: { minute: 300, limit_by: ip, policy: local }
+    config: { minute: __RATE_LIMIT__, limit_by: ip, policy: local }
 
 services:
   - name: booking

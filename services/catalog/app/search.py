@@ -6,6 +6,7 @@ of one category could match together with the stock of another. Results are made
 
 The index is a copy: it is always rebuilt from DynamoDB, and bookings never rely on it.
 """
+import logging
 import time
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -17,14 +18,16 @@ from app.config import get_settings
 from app.errors import ApiError
 from app.messaging import Unavailable
 
+log = logging.getLogger("catalog")
 ISTANBUL = ZoneInfo("Europe/Istanbul")
 INDEX_SETTINGS = {
     "searchableAttributes": ["name", "city", "venue", "category", "description"],
     "filterableAttributes": ["eventId", "category", "startsAt", "salesCloseAt", "price", "available", "rating"],
     "sortableAttributes": ["price", "rating", "startsAt"],
     "distinctAttribute": "eventId",
-    # An explicit sort decides first. Without one, "sort" is not used and relevance decides.
-    "rankingRules": ["sort", "words", "typo", "proximity", "attribute", "exactness"],
+    # An explicit sort decides first. Without one, "sort" is not used and relevance decides. The documents of one event
+    # are equally relevant, so the last two rules choose which of them is shown: its next date, at the lowest price.
+    "rankingRules": ["sort", "words", "typo", "proximity", "attribute", "exactness", "startsAt:asc", "price:asc"],
     "pagination": {"maxTotalHits": 10_000},
 }
 # The first document of an event in this order is the one shown: its next date with the cheapest ticket of that date,
@@ -79,11 +82,16 @@ class SearchIndex:
     # --- reading (API) ---
 
     def _search(self, **query) -> dict:
-        try:
-            return self._call("POST", f"/indexes/{self._name}/search", query)
-        except httpx.HTTPError as e:
-            raise ApiError(503, "SEARCH_UNAVAILABLE",
-                           "Search is not available right now. Try again in a minute.") from e
+        for attempt in (1, 2):
+            try:
+                return self._call("POST", f"/indexes/{self._name}/search", query)
+            except httpx.HTTPError as e:
+                # A kept connection can be closed just as it is used again. A search changes nothing, so ask once more.
+                if attempt == 1 and isinstance(e, (httpx.NetworkError, httpx.RemoteProtocolError)):
+                    continue
+                log.warning("search unavailable: %s", type(e).__name__)
+                raise ApiError(503, "SEARCH_UNAVAILABLE",
+                               "Search is not available right now. Try again in a minute.") from e
 
     def search(self, *, q: str | None, date_from: date | None, date_to: date | None, quantity: int,
                min_price: int | None, max_price: int | None, category: str | None, min_rating: float | None,
@@ -105,15 +113,7 @@ class SearchIndex:
         order = SORTS[sort] if sort else ([] if q else NEXT_DATE)
         found = self._search(q=q or "", filter=filters, sort=order, page=page,
                              hitsPerPage=page_size, matchingStrategy="all")
-        hits = found["hits"]
-        if hits and not order:
-            # By relevance, the document kept for an event is any matching one. Show its next date instead.
-            ids = ", ".join(f'"{h["eventId"]}"' for h in hits)
-            shown = self._search(q=q or "", filter=[*filters, f"eventId IN [{ids}]"], sort=NEXT_DATE,
-                                 limit=len(hits), matchingStrategy="all")["hits"]
-            by_event = {h["eventId"]: h for h in shown}
-            hits = [by_event.get(h["eventId"], h) for h in hits]
-        return hits, found["totalHits"]
+        return found["hits"], found["totalHits"]
 
 
 def _midnight(day: date) -> int:

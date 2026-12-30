@@ -1,0 +1,75 @@
+{
+ "scenario": "redis-unavailable",
+ "failure": "Redis is stopped",
+ "expected": "Event details come from DynamoDB; after the restart the cache fills itself again",
+ "startedAt": "2026-12-30T13:31:41Z",
+ "observed": [
+  {
+   "at": "2026-12-30T13:31:44Z",
+   "what": "before: answers",
+   "value": [
+    [
+     200,
+     "HIT"
+    ]
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:31:44Z",
+   "what": "before: median ms",
+   "value": 183
+  },
+  {
+   "at": "2026-12-30T13:31:52Z",
+   "what": "Redis stopped: answers",
+   "value": [
+    [
+     200,
+     "BYPASS"
+    ]
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:31:52Z",
+   "what": "Redis stopped: median ms",
+   "value": 189
+  },
+  {
+   "at": "2026-12-30T13:31:52Z",
+   "what": "booking while Redis is stopped",
+   "value": [
+    201,
+    "GS-TM4DJD8B"
+   ]
+  },
+  {
+   "at": "2026-12-30T13:31:52Z",
+   "what": "change of the event while Redis is stopped",
+   "value": 200,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:31:55Z",
+   "what": "catalog log",
+   "value": [
+    "{\"time\": \"2026-12-30T13:31:47.674818+00:00\", \"level\": \"WARNING\", \"service\": \"catalog\", \"message\": \"cache unavailable, using the database: ConnectionError\"}"
+   ]
+  },
+  {
+   "at": "2026-12-30T13:31:58Z",
+   "what": "Redis started: seconds until the first HIT",
+   "value": 1.4,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:31:59Z",
+   "what": "description served after recovery",
+   "value": "Changed while Redis was down",
+   "asExpected": true
+  }
+ ],
+ "finishedAt": "2026-12-30T13:31:59Z",
+ "passed": true
+}

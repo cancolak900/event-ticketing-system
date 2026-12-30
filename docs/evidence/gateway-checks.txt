@@ -1,0 +1,33 @@
+PASS  customer cannot create an event: 403
+PASS  organizer creates a draft: (201, 'DRAFT')
+PASS  draft is hidden from the public: 404
+PASS  changing without a token is refused: 401
+PASS  publish: PUBLISHED
+PASS  second read comes from the cache: HIT
+PASS  signed upload form: (201, 5242880)
+PASS  upload to object storage: 204
+PASS  poster is served: (200, True)
+PASS  internal API is not exposed: 404
+PASS  no token is stopped at the gateway: 401
+PASS  changed signature is refused: 401
+PASS  ID token is refused by the service: 401
+PASS  customer cannot add a date: 403
+PASS  organizer adds a date: 201
+PASS  event becomes searchable: [(45000, 38250)]
+PASS  booking with 15% discount: (201, 76500)
+PASS  request id is returned: True
+PASS  repeated request gives the same booking: (200, True)
+PASS  organizer cannot book: 403
+PASS  20 requests for the last 3 tickets: {409: 17, 201: 3}
+PASS  public availability shows none left: [0]
+PASS  sold out event leaves the search results: []
+PASS  review before the event is refused: (403, 'NOT_ATTENDED')
+PASS  reviews are public: 200
+PASS  cancel: CANCELLED
+PASS  cancelled tickets are back on sale: [2]
+PASS  cancelled tickets are searchable again: [(45000, 38250)]
+PASS  confirmation and cancellation notifications arrive: ['BookingCancelled', 'BookingCreated']
+PASS  booking service learns that the event is archived: []
+PASS  organizer sees the bookings: (200, 4)
+PASS  Swagger UIs are reachable: [200, 200, 200]
+PASS  health is not exposed: 404

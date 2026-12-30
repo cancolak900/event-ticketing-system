@@ -9,6 +9,7 @@ from app import store
 from app.auth import CurrentUser
 from app.errors import ErrorResponse, install_error_handlers
 from app.logs import install_logging
+from app.metrics import install_metrics
 
 app = FastAPI(
     title="Gişe Notification API",
@@ -19,6 +20,7 @@ app = FastAPI(
     redoc_url=None,
 )
 install_logging(app)
+install_metrics(app)
 install_error_handlers(app)
 
 

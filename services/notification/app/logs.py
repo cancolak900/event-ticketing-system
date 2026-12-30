@@ -37,7 +37,7 @@ def install_logging(app: FastAPI) -> None:
             status = response.status_code
             return response
         finally:
-            if request.url.path != "/health":
+            if request.url.path not in ("/health", "/metrics"):
                 log.info("request", extra={"fields": {
                     "requestId": request.headers.get("x-request-id"), "method": request.method,
                     "path": request.url.path, "status": status,

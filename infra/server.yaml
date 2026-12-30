@@ -6,13 +6,17 @@ Parameters:
     Type: String
     Default: t3.small
     AllowedValues: [t3.small, c7i-flex.large, m7i-flex.large]
-  Image:
+  HostImage:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    # A fixed release: "current" would change the image one day, and a new image replaces the host and its data.
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/20261229/amd64/hvm/ebs-gp3/ami-id
   VpcId: { Type: "AWS::EC2::VPC::Id" }
   CatalogTable: { Type: String }
   NotificationTable: { Type: String }
   MediaBucket: { Type: String }
+
+Conditions:
+  Burstable: !Equals [!Ref InstanceType, t3.small]
 
 Resources:
   # Only the web ports are open. Administration goes through Session Manager, so there is no SSH port or key.
@@ -83,14 +87,14 @@ Resources:
     Type: AWS::EC2::Instance
     Properties:
       InstanceType: !Ref InstanceType
-      ImageId: !Ref Image
+      ImageId: !Ref HostImage
       IamInstanceProfile: !Ref InstanceProfile
       SecurityGroupIds: [!Ref SecurityGroup]
       BlockDeviceMappings:
         - DeviceName: /dev/sda1
           Ebs: { VolumeType: gp3, VolumeSize: 20, Encrypted: true }
       MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 2 }  # 2: containers are one hop further
-      CreditSpecification: { CPUCredits: standard }  # never pay for burst credits
+      CreditSpecification: !If [Burstable, { CPUCredits: standard }, !Ref "AWS::NoValue"]  # never pay for burst credits
       Tags: [{ Key: Name, Value: gise }]
       UserData:
         Fn::Base64: |

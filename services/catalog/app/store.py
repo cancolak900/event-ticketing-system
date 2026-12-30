@@ -22,6 +22,7 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from app.config import get_settings
+from app.counters import DYNAMODB_CALLS
 from app.errors import ApiError
 from app.messaging import Message
 
@@ -34,8 +35,11 @@ def _table():
     s = get_settings()
     config = Config(connect_timeout=2, read_timeout=3, retries={"mode": "standard", "max_attempts": 3},
                     max_pool_connections=50)
-    return boto3.resource("dynamodb", region_name=s.aws_region, endpoint_url=s.dynamodb_endpoint or None,
-                          config=config).Table(s.catalog_table)
+    table = boto3.resource("dynamodb", region_name=s.aws_region, endpoint_url=s.dynamodb_endpoint or None,
+                           config=config).Table(s.catalog_table)
+    table.meta.client.meta.events.register(
+        "before-call.dynamodb", lambda model, **_: DYNAMODB_CALLS.labels(model.name).inc())
+    return table
 
 
 def now() -> str:

@@ -60,10 +60,11 @@ NOTIFICATION_TABLE=$(output data NotificationTableName)
 MEDIA_BUCKET=$(output media MediaBucketName)
 WEB_URL=$(output media WebUrl)
 CACHE_ENABLED=${CACHE_ENABLED:-true}
+RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-300}
 API_HOSTS=${API_DOMAIN:+$API_DOMAIN, }${ip//./-}.sslip.io
 EOF
   git archive --format=tgz --add-file="$work/settings.env" -o "$work/release.tgz" HEAD \
-    services gateway scripts docker-compose.prod.yml
+    services gateway monitoring scripts docker-compose.prod.yml
   aws s3 cp --quiet "$work/release.tgz" "s3://$bucket/$version.tgz"
   id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript --comment "gise $version" \
     --parameters "{\"executionTimeout\":[\"900\"],\"commands\":[

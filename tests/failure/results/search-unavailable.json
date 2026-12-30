@@ -1,0 +1,83 @@
+{
+ "scenario": "search-unavailable",
+ "failure": "Meilisearch is stopped",
+ "expected": "Search answers 503 with an explanation, everything else works, and the index catches up afterwards",
+ "startedAt": "2026-12-30T13:33:05Z",
+ "observed": [
+  {
+   "at": "2026-12-30T13:33:06Z",
+   "what": "before",
+   "value": [
+    200,
+    1,
+    40000
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:08Z",
+   "what": "search",
+   "value": [
+    503,
+    null,
+    "SEARCH_UNAVAILABLE"
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:09Z",
+   "what": "event details",
+   "value": [
+    [
+     200,
+     "HIT"
+    ]
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:09Z",
+   "what": "booking",
+   "value": [
+    201,
+    "GS-4DNXNZ8P"
+   ],
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:09Z",
+   "what": "price changed from 400 to 450 TRY",
+   "value": 200,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:20Z",
+   "what": "index messages wait for Meilisearch",
+   "value": true,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:22Z",
+   "what": "catalog worker log",
+   "value": [
+    "{\"time\": \"2026-12-30T13:33:15.280207+00:00\", \"level\": \"WARNING\", \"service\": \"catalog\", \"message\": \"dependency unavailable, message will be retried: Meilisearch\", \"messageId\": \"a44584ff-5f89-4e2f-88d3-b3349c373085\", \"type\": \"TicketAvailabilityChanged\", \"queue\": \"catalog.search-index\"}",
+    "{\"time\": \"2026-12-30T13:33:15.296487+00:00\", \"level\": \"WARNING\", \"service\": \"catalog\", \"message\": \"dependency unavailable, message will be retried: Meilisearch\", \"messageId\": \"da692857-b4de-4687-8523-8050e543b67d\", \"type\": \"TicketAvailabilityChanged\", \"queue\": \"catalog.search-index\"}",
+    "{\"time\": \"2026-12-30T13:33:20.301891+00:00\", \"level\": \"WARNING\", \"service\": \"catalog\", \"message\": \"dependency unavailable, message will be retried: Meilisearch\", \"messageId\": \"a44584ff-5f89-4e2f-88d3-b3349c373085\", \"type\": \"TicketAvailabilityChanged\", \"queue\": \"catalog.search-index\"}",
+    "{\"time\": \"2026-12-30T13:33:20.321085+00:00\", \"level\": \"WARNING\", \"service\": \"catalog\", \"message\": \"dependency unavailable, message will be retried: Meilisearch\", \"messageId\": \"da692857-b4de-4687-8523-8050e543b67d\", \"type\": \"TicketAvailabilityChanged\", \"queue\": \"catalog.search-index\"}"
+   ]
+  },
+  {
+   "at": "2026-12-30T13:33:26Z",
+   "what": "Meilisearch started: seconds until search shows the new price",
+   "value": 1.4,
+   "asExpected": true
+  },
+  {
+   "at": "2026-12-30T13:33:28Z",
+   "what": "dead messages",
+   "value": 0
+  }
+ ],
+ "finishedAt": "2026-12-30T13:33:28Z",
+ "passed": true
+}

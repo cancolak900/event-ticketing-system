@@ -13,8 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: messaging.py is identical in every service
+      - name: messaging.py and metrics.py are identical in every service
         run: |
+          cmp services/booking/app/metrics.py services/catalog/app/metrics.py
+          cmp services/booking/app/metrics.py services/notification/app/metrics.py
           cmp services/booking/app/messaging.py services/catalog/app/messaging.py
           cmp services/booking/app/messaging.py services/notification/app/messaging.py
 

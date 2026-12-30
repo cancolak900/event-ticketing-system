@@ -17,6 +17,7 @@ An event ticketing platform. Organizers publish events, set ticket prices and ca
 | API gateway | Kong | working |
 | Sign-in and roles | Amazon Cognito | working |
 | Hourly reminders of upcoming events | AWS Lambda, EventBridge Scheduler | working |
+| Metrics and dashboards | Prometheus, Grafana, CloudWatch | working |
 | Hosting | EC2 with Docker Compose, CloudFront, S3, CloudWatch Logs | working |
 | Web app ([mockups](docs/mockups/README.md)) | React, TypeScript, Tailwind CSS | working |
 
@@ -39,6 +40,27 @@ For the web app, copy `web/.env.example` to `web/.env.local`, fill in the pool a
 - `scripts/test.sh` runs the unit and integration tests of all services in parallel. They use a real PostgreSQL and Redis, and cover concurrent requests for the last ticket and reads while Redis is down.
 - `npm test` in [web](web) runs the unit tests of the web app.
 - `python3 scripts/smoke_gateway.py` checks the running stack through the gateway with real Cognito tokens.
+
+| Results | |
+|---|---|
+| [Functional tests](docs/functional-tests.md) | Nine scenarios with inputs, results and evidence |
+| [Failure tests](docs/failure-tests.md) | Redis, a consumer and search are stopped, a message is repeated, a message is broken |
+| [Performance tests](docs/performance.md) | 10 to 100 users, and event details with and without the cache |
+
+## Monitoring
+
+Every request, message and error is logged as JSON in CloudWatch (`/gise/containers`, `/gise/reminder`), with the request id that the gateway returns as `X-Request-ID`. Prometheus collects request times, cache results, DynamoDB calls, queue lengths and the load of the host.
+
+![Grafana during a load test](docs/screenshots/grafana-load-test.png)
+
+Grafana is not public. Open it through Session Manager, which needs its plugin for the AWS CLI:
+
+```
+aws ssm start-session --target <instance id> --document-name AWS-StartPortForwardingSession \
+  --parameters '{"portNumber":["3000"],"localPortNumber":["3000"]}'
+```
+
+Then go to `http://localhost:3000` and sign in as `admin` with `GRAFANA_PASSWORD` from `/opt/gise/secrets.env` on the host.
 
 ## Deploy to AWS
 

@@ -44,6 +44,7 @@ def main() -> None:
     text = Path("kong.template.yml").read_text()
     text = text.replace("__JWT_CREDENTIALS__", json.dumps(credentials(keys)))
     text = text.replace("__CORS_ORIGINS__", json.dumps(origins))
+    text = text.replace("__RATE_LIMIT__", str(int(os.environ.get("RATE_LIMIT_PER_MINUTE", "300"))))
     Path("/config/kong.yml").write_text(text)
     print(f"kong.yml written with {len(keys)} signing keys")
 
