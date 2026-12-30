@@ -2,7 +2,7 @@
 
 An event ticketing platform. Organizers publish events, set ticket prices and capacities; customers search for concerts, theatre and sport and book tickets. The stock is guarded in the database, so the same ticket is never sold twice.
 
-> Work in progress. The backend works end to end on a local machine: events, posters, search, reviews, bookings and notifications. The cloud deployment and the web app are next.
+> Work in progress. The backend runs on AWS: events, posters, search, reviews, bookings, notifications and reminders. The web app is next.
 
 ## How it is built
 
@@ -14,6 +14,8 @@ An event ticketing platform. Organizers publish events, set ticket prices and ca
 | Events between services, with retries and dead-letter queues | RabbitMQ | working |
 | API gateway | Kong | working |
 | Sign-in and roles | Amazon Cognito | working |
+| Hourly reminders of upcoming events | AWS Lambda, EventBridge Scheduler | working |
+| Hosting | EC2 with Docker Compose, CloudFront, S3, CloudWatch Logs | working |
 | Web app | React, TypeScript | [designed](docs/mockups/README.md) |
 
 ## Run it locally
@@ -30,3 +32,13 @@ The API is at `http://localhost:8000/api/v1` and the Swagger UIs are at `/api/v1
 
 - `scripts/test.sh` runs the unit and integration tests of all services in parallel. They use a real PostgreSQL and Redis, and cover concurrent requests for the last ticket and reads while Redis is down.
 - `python3 scripts/smoke_gateway.py` checks the running stack through the gateway with real Cognito tokens.
+
+## Deploy to AWS
+
+You need the AWS CLI and the SAM CLI, signed in to an account.
+
+1. `scripts/deploy.sh infra` creates the user pool, tables, buckets, CloudFront distribution, EC2 host and reminder function from the templates in [infra](infra).
+2. `scripts/deploy.sh app` builds the committed code on the host and starts [docker-compose.prod.yml](docker-compose.prod.yml).
+3. `python3 scripts/smoke_gateway.py https://<api address>` checks the result.
+
+Only ports 80 and 443 are open. The host is managed through AWS Session Manager, reads AWS services with its own role, and generates its passwords itself. To use your own domain, point a DNS record at the host and set `API_DOMAIN` when deploying.
