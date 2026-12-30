@@ -2,6 +2,7 @@
 # Deploys to AWS with the current AWS CLI login.
 #   scripts/deploy.sh infra [auth data media server reminder]   create or update stacks (default: all)
 #   scripts/deploy.sh app                                        build and start the committed code (HEAD) on the EC2 host
+#   scripts/deploy.sh web                                        build the web app and publish it on CloudFront
 # Optional: API_DOMAIN=api.example.com (its DNS record must point at the host)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -82,4 +83,20 @@ EOF
   [ "$status" = Success ]
 }
 
-case "${1:-}" in infra) shift; infra "$@" ;; app) app ;; *) sed -n '2,5p' "$0"; exit 1 ;; esac
+web() {
+  local ip bucket
+  ip=$(output server PublicIp); bucket=$(output media WebBucketName)
+  (
+    cd web
+    npm ci --no-audit --no-fund --silent
+    VITE_API_URL="https://${API_DOMAIN:-${ip//./-}.sslip.io}/api/v1" VITE_COGNITO_USER_POOL_ID=$(output auth UserPoolId) \
+      VITE_COGNITO_CLIENT_ID=$(output auth WebClientId) npm run --silent build
+  )
+  # File names in assets/ change with their content, so browsers may keep them. The page itself is always checked.
+  aws s3 sync --quiet web/dist/assets "s3://$bucket/assets" --cache-control "public,max-age=31536000,immutable"
+  aws s3 sync --quiet web/dist "s3://$bucket" --exclude "assets/*" --cache-control "no-cache"
+  aws cloudfront create-invalidation --distribution-id "$(output media DistributionId)" --paths /index.html /favicon.svg >/dev/null
+  echo "Published  $(output media WebUrl)"
+}
+
+case "${1:-}" in infra) shift; infra "$@" ;; app) app ;; web) web ;; *) sed -n '2,7p' "$0"; exit 1 ;; esac
