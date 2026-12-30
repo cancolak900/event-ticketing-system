@@ -58,8 +58,34 @@ services:
     command: -jar DynamoDBLocal.jar -inMemory -sharedDb
     ports: ["127.0.0.1:8001:8000"]
 
+  # Stands in for Amazon S3 during development.
+  s3:
+    image: motoserver/moto:5.0.24
+    environment: { MOTO_PORT: "5555" }
+    ports: ["127.0.0.1:5555:5555"]
+
+  catalog-setup:
+    build: ./services/catalog
+    command: python -m app.local_setup
+    restart: on-failure:5
+    environment: &catalog-env
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      S3_ENDPOINT: http://s3:5555
+      S3_PUBLIC_ENDPOINT: http://localhost:5555
+      REDIS_URL: redis://redis:6379/0
+      COGNITO_REGION: ${COGNITO_REGION}
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID}
+    depends_on: [dynamodb, s3]
+
   catalog:
     build: ./services/catalog
+    environment: *catalog-env
+    depends_on:
+      catalog-setup: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
     ports: ["127.0.0.1:8101:8000"]
 
   booking-migrate:
@@ -106,6 +132,7 @@ services:
     depends_on:
       gateway-config: { condition: service_completed_successfully }
       booking: { condition: service_healthy }
+      catalog: { condition: service_healthy }
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
       test: [CMD, kong, health]

@@ -12,7 +12,7 @@ plugins:
   - name: cors
     config:
       origins: __CORS_ORIGINS__
-      methods: [GET, POST, PATCH, DELETE, OPTIONS]
+      methods: [GET, POST, PUT, PATCH, OPTIONS]
       headers: [Authorization, Content-Type, Idempotency-Key]
       exposed_headers: [X-Request-ID, X-Cache, Location, Retry-After]
       max_age: 3600
@@ -44,3 +44,33 @@ services:
           - name: jwt
             # kid is read from the token header and selects the matching Cognito key.
             config: { key_claim_name: kid, claims_to_verify: [exp], run_on_preflight: false }
+
+  - name: catalog
+    url: http://catalog:8000
+    connect_timeout: 3000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 0
+    routes:
+      - name: catalog-public
+        paths: ["~/api/v1/events/[^/]+$", "/api/v1/catalog/docs", "/api/v1/catalog/openapi.json"]
+        methods: [GET, OPTIONS]
+        strip_path: false
+      - name: catalog-create
+        paths: ["~/api/v1/events$"]
+        methods: [POST, OPTIONS]
+        strip_path: false
+        plugins: &authenticated
+          - name: jwt
+            config: { key_claim_name: kid, claims_to_verify: [exp], run_on_preflight: false }
+      - name: catalog-change
+        paths: ["~/api/v1/events/[^/]+$"]
+        methods: [PATCH]
+        strip_path: false
+        plugins: *authenticated
+      - name: catalog-protected
+        paths:
+          - "~/api/v1/events/[^/]+/(poster|poster-uploads)$"
+          - "~/api/v1/organizer/events(/[^/]+)?$"
+        strip_path: false
+        plugins: *authenticated

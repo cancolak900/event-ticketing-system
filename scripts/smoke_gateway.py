@@ -2,7 +2,7 @@
 """End-to-end check through the local gateway with real Cognito tokens.
 
 Needs AWS credentials and the running Compose stack. Creates two demo users on first use; their
-password is DEMO_PASSWORD in .env. The event itself is inserted directly into Booking's database.
+password is DEMO_PASSWORD in .env. Every run creates its own event.
 """
 import json
 import subprocess
@@ -19,7 +19,6 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV = dict(l.split("=", 1) for l in (ROOT / ".env").read_text().splitlines() if "=" in l and l[0] != "#")
 GATEWAY = "http://localhost:8000"
 POOL, CLIENT, PASSWORD = ENV["COGNITO_USER_POOL_ID"], ENV["COGNITO_CLIENT_ID"], ENV["DEMO_PASSWORD"]
-EVENT = "smoke-event"
 failures = 0
 
 
@@ -73,19 +72,24 @@ def main():
         organizer_tokens, customer_tokens = organizer_login.result(), customer_login.result()
     organizer, customer = organizer_tokens["AccessToken"], customer_tokens["AccessToken"]
 
-    import base64
-    part = organizer.split(".")[1]
-    sub = str(uuid.UUID(json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["sub"]))
-    sql = (f"INSERT INTO event_refs VALUES ('{EVENT}', '{sub}', 'Smoke Test Night', 'PUBLISHED', 1) "
-           "ON CONFLICT (event_id) DO UPDATE SET organizer_id = excluded.organizer_id")
-    subprocess.run(["docker", "compose", "exec", "-T", "postgres", "psql", "-qU", "booking", "-c", sql],
-                   cwd=ROOT, check=True, stdin=subprocess.DEVNULL)
+    details = {"name": "Smoke Test Night", "category": "CONCERT", "venue": "Test Hall", "city": "Izmir"}
+    check("customer cannot create an event", call("POST", "/api/v1/events", customer, details)[0], 403)
+    status, event, _ = call("POST", "/api/v1/events", organizer, details)
+    check("organizer creates a draft", (status, event.get("status")), (201, "DRAFT"))
+    event_url = f"/api/v1/events/{event['id']}"
+    check("draft is hidden from the public", call("GET", event_url)[0], 404)
+    check("changing without a token is refused", call("PATCH", event_url, None, {"name": "x"})[0], 401)
+    check("publish", call("PATCH", event_url, organizer, {"status": "PUBLISHED"})[1]["status"], "PUBLISHED")
+    check("second read comes from the cache", [call("GET", event_url)[2].get("X-Cache") for _ in range(2)][1], "HIT")
+    status, form, _ = call("POST", event_url + "/poster-uploads", organizer, {"contentType": "image/png"})
+    check("signed upload form", (status, form.get("maxBytes")), (201, 5 * 1024 * 1024))
+    check("internal API is not exposed", call("GET", f"/internal/events/{event['id']}")[0], 404)
 
     now = datetime.now(UTC)
     date = {"startsAt": (now + timedelta(days=30)).isoformat(), "salesOpenAt": (now - timedelta(hours=1)).isoformat(),
             "salesCloseAt": (now + timedelta(days=29)).isoformat(),
             "categories": [{"name": "General admission", "price": 45000, "capacity": 5}]}
-    dates = f"/api/v1/events/{EVENT}/occurrences"
+    dates = event_url + "/occurrences"
     key = lambda: {"Idempotency-Key": str(uuid.uuid4())}
 
     check("no token is stopped at the gateway", call("GET", "/api/v1/bookings")[0], 401)
@@ -111,12 +115,14 @@ def main():
         results = list(pool.map(lambda _: call("POST", "/api/v1/bookings", customer, one, **key())[0], range(20)))
     check("20 requests for the last 3 tickets", dict(Counter(results)), {201: 3, 409: 17})
 
-    left = lambda: [c["available"] for o in call("GET", f"/api/v1/events/{EVENT}/availability")[1]
+    left = lambda: [c["available"] for o in call("GET", event_url + "/availability")[1]
                     for c in o["categories"] if c["id"] == category]
     check("public availability shows none left", left(), [0])
     check("cancel", call("POST", f"/api/v1/bookings/{booking['reference']}/cancel", customer)[1]["status"], "CANCELLED")
     check("cancelled tickets are back on sale", left(), [2])
-    check("Swagger UI is reachable", call("GET", "/api/v1/booking/docs")[0], 200)
+    status, page, _ = call("GET", f"/api/v1/organizer/events/{event['id']}/bookings", organizer)
+    check("organizer sees the bookings", (status, page["totalItems"]), (200, 4))
+    check("Swagger UIs are reachable", [call("GET", f"/api/v1/{s}/docs")[0] for s in ("booking", "catalog")], [200, 200])
     check("health is not exposed", call("GET", "/health")[0], 404)
     sys.exit(f"{failures} checks failed" if failures else 0)
 
