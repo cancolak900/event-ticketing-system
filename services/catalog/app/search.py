@@ -33,7 +33,8 @@ SORTS = {"price": "price:asc", "-price": "price:desc", "-rating": "rating:desc",
 class SearchIndex:
     def __init__(self, url: str, key: str, name: str):
         self._name = name
-        self._http = httpx.Client(base_url=url, headers={"Authorization": f"Bearer {key}"}, timeout=2)
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self._http = httpx.Client(base_url=url, headers=headers, timeout=2)
 
     def _call(self, method: str, path: str, body=None) -> dict:
         response = self._http.request(method, path, json=body)
