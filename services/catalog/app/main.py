@@ -7,7 +7,7 @@ from app.routers import events
 app = FastAPI(
     title="Gişe Catalog API",
     version="1.0.0",
-    description="Events and posters. Prices and ticket stock belong to the Booking API. Times are UTC.",
+    description="Events, search, posters and reviews. Prices and ticket stock belong to the Booking API. Times are UTC.",
     docs_url="/api/v1/catalog/docs",
     openapi_url="/api/v1/catalog/openapi.json",
     redoc_url=None,

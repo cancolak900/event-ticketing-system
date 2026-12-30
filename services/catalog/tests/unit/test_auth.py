@@ -4,7 +4,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from app.auth import TokenVerifier, User, require_organizer
+from app.auth import TokenVerifier, User, require_customer, require_organizer
 from app.errors import ApiError
 
 ISSUER, CLIENT = "https://issuer.test/pool", "web-client"
@@ -37,8 +37,10 @@ def test_token_signed_with_another_key_is_refused():
         verifier.verify(token(key=other))
 
 
-def test_only_organizers_pass_the_role_check():
-    organizer = User("o", True)
-    assert require_organizer(organizer) is organizer
+def test_roles_are_enforced_in_both_directions():
+    customer, organizer = User("c", False), User("o", True)
+    assert require_customer(customer) is customer and require_organizer(organizer) is organizer
+    with pytest.raises(ApiError, match="Organizer accounts"):
+        require_customer(organizer)
     with pytest.raises(ApiError, match="Only event organizers"):
-        require_organizer(User("c", False))
+        require_organizer(customer)
