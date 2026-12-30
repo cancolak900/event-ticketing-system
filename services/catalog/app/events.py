@@ -1,6 +1,7 @@
 """Event use cases."""
 from app import media, store
 from app.cache import EventCache
+from app.counters import CACHE_READS
 from app.errors import ApiError
 from app.schemas import EventOut
 
@@ -30,6 +31,7 @@ def public_event(cache: EventCache, event_id: str) -> tuple[dict, str]:
         if event is None:
             raise not_found()
         cache.put(event)
+    CACHE_READS.labels(source).inc()
     if event["status"] != "PUBLISHED":
         raise not_found()
     return event, source

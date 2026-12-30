@@ -5,11 +5,9 @@ cd "$(dirname "$0")/.."
 secrets=/opt/gise/secrets.env
 
 # Passwords are generated here once and never leave the host.
-if [ ! -f "$secrets" ]; then
-  (umask 077; for name in POSTGRES_PASSWORD RABBITMQ_PASSWORD MEILI_MASTER_KEY; do
-    echo "$name=$(openssl rand -hex 24)"
-  done > "$secrets")
-fi
+(umask 077; touch "$secrets"; for name in POSTGRES_PASSWORD RABBITMQ_PASSWORD MEILI_MASTER_KEY GRAFANA_PASSWORD; do
+  grep -q "^$name=" "$secrets" || echo "$name=$(openssl rand -hex 24)" >> "$secrets"
+done)
 (umask 077; cat "$secrets" settings.env > .env)
 
 export COMPOSE_FILE=docker-compose.prod.yml COMPOSE_PARALLEL_LIMIT=2 COMPOSE_PROGRESS=quiet
@@ -24,6 +22,8 @@ if ! docker compose exec -T gateway sh -c 'cat /config/kong.yml' </dev/null | sh
   docker compose restart gateway
   docker compose exec -T gateway sh -c 'cat /config/kong.yml' </dev/null | sha256sum > /opt/gise/kong.sha
 fi
+# These read their files only when they start.
+docker compose restart prometheus grafana
 
 # Healthy containers are not enough: every service must answer through the gateway.
 for path in catalog booking notification; do

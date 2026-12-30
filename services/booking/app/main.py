@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.errors import install_error_handlers
 from app.logs import install_logging
+from app.metrics import install_metrics
 from app.routers import bookings, offers
 
 app = FastAPI(
@@ -13,6 +14,7 @@ app = FastAPI(
     redoc_url=None,
 )
 install_logging(app)
+install_metrics(app)
 install_error_handlers(app)
 app.include_router(bookings.router)
 app.include_router(offers.router)

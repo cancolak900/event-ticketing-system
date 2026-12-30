@@ -10,6 +10,8 @@ x-service: &service
       awslogs-region: ${AWS_REGION}
       awslogs-group: /gise/containers
       tag: "{{.Name}}"
+      mode: non-blocking  # a slow log service must not hold up requests
+      max-buffer-size: 4m
 
 x-worker: &worker
   <<: *service
@@ -140,6 +142,7 @@ services:
       COGNITO_REGION: ${AWS_REGION}
       COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}
       CORS_ORIGINS: ${WEB_URL},http://localhost:5173
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
     volumes: [kong_config:/config]
 
   gateway:
@@ -176,7 +179,36 @@ services:
     depends_on: { gateway: { condition: service_healthy } }
     ports: ["80:80", "443:443"]
 
+  # Reachable only from the host itself: see "Monitoring" in the README for the tunnel.
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3.1.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=15d, --storage.tsdb.retention.size=1GB]
+    volumes: [./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro, prometheus_data:/prometheus]
+    ports: ["127.0.0.1:9090:9090"]
+
+  node-exporter:
+    <<: *service
+    image: prom/node-exporter:v1.8.2
+    command: [--path.rootfs=/host, --collector.disable-defaults, --collector.cpu, --collector.meminfo, --collector.loadavg, --collector.filesystem]
+    pid: host
+    volumes: [/:/host:ro]
+
+  grafana:
+    <<: *service
+    image: grafana/grafana-oss:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/gise.json
+    volumes:
+      - ./monitoring/grafana:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboards:/etc/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+
 volumes:
+  prometheus_data:
   postgres_data:
   rabbitmq_data:
   meili_data:
