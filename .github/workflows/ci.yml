@@ -107,3 +107,6 @@ jobs:
           cache-dependency-path: services/notification/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
+      - name: reminder function
+        run: python -m pytest -q
+        working-directory: functions/reminder

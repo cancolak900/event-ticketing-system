@@ -30,6 +30,9 @@ docker run "${network[@]}" -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=te
   -e DYNAMODB_ENDPOINT=http://dynamodb:8000 -e NOTIFICATION_TABLE=notification-test -e RETRY_DELAY_MS=200 \
   -e RABBITMQ_URL="amqp://ticketing:$RABBITMQ_PASSWORD@rabbitmq:5672/test" \
   gise-notification-test pytest -q tests/integration & suites+=($!)
+docker run "${network[@]}" -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=test \
+  -e DYNAMODB_ENDPOINT=http://dynamodb:8000 -v "$PWD/functions/reminder:/function:ro" -w /function \
+  gise-notification-test python -m pytest -q -p no:cacheprovider & suites+=($!)
 
 status=0
 for suite in "${suites[@]}"; do wait "$suite" || status=1; done
