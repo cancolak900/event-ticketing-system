@@ -118,7 +118,8 @@
             "lineWidth": 2,
             "fillOpacity": 8,
             "showPoints": "never"
-          }
+          },
+          "noValue": "No errors"
         },
         "overrides": []
       },

@@ -6,6 +6,7 @@ of one category could match together with the stock of another. Results are made
 
 The index is a copy: it is always rebuilt from DynamoDB, and bookings never rely on it.
 """
+import logging
 import time
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -17,6 +18,7 @@ from app.config import get_settings
 from app.errors import ApiError
 from app.messaging import Unavailable
 
+log = logging.getLogger("catalog")
 ISTANBUL = ZoneInfo("Europe/Istanbul")
 INDEX_SETTINGS = {
     "searchableAttributes": ["name", "city", "venue", "category", "description"],
@@ -80,11 +82,16 @@ class SearchIndex:
     # --- reading (API) ---
 
     def _search(self, **query) -> dict:
-        try:
-            return self._call("POST", f"/indexes/{self._name}/search", query)
-        except httpx.HTTPError as e:
-            raise ApiError(503, "SEARCH_UNAVAILABLE",
-                           "Search is not available right now. Try again in a minute.") from e
+        for attempt in (1, 2):
+            try:
+                return self._call("POST", f"/indexes/{self._name}/search", query)
+            except httpx.HTTPError as e:
+                # A kept connection can be closed just as it is used again. A search changes nothing, so ask once more.
+                if attempt == 1 and isinstance(e, (httpx.NetworkError, httpx.RemoteProtocolError)):
+                    continue
+                log.warning("search unavailable: %s", type(e).__name__)
+                raise ApiError(503, "SEARCH_UNAVAILABLE",
+                               "Search is not available right now. Try again in a minute.") from e
 
     def search(self, *, q: str | None, date_from: date | None, date_to: date | None, quantity: int,
                min_price: int | None, max_price: int | None, category: str | None, min_rating: float | None,
