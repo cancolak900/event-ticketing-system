@@ -2,7 +2,7 @@
 
 An event ticketing platform. Organizers publish events, set ticket prices and capacities; customers search for concerts, theatre and sport and book tickets. The stock is guarded in the database, so the same ticket is never sold twice.
 
-**Live:** [web app](https://d3r47dg2row08u.cloudfront.net) · API docs: [catalog](https://3-64-156-36.sslip.io/api/v1/catalog/docs), [booking](https://3-64-156-36.sslip.io/api/v1/booking/docs), [notification](https://3-64-156-36.sslip.io/api/v1/notification/docs)
+**Live:** [web app](https://tickets.cancolak.dev) · API docs: [catalog](https://tickets-api.cancolak.dev/api/v1/catalog/docs), [booking](https://tickets-api.cancolak.dev/api/v1/booking/docs), [notification](https://tickets-api.cancolak.dev/api/v1/notification/docs)
 
 ![Home page](docs/screenshots/home.png)
 
@@ -71,4 +71,4 @@ You need the AWS CLI and the SAM CLI, signed in to an account.
 3. `scripts/deploy.sh web` builds the web app and publishes it on CloudFront.
 4. `python3 scripts/smoke_gateway.py https://<api address>` checks the result.
 
-Only ports 80 and 443 are open. The host is managed through AWS Session Manager, reads AWS services with its own role, and generates its passwords itself. To use your own domain, point a DNS record at the host and set `API_DOMAIN` when deploying.
+Only ports 80 and 443 are open. The host is managed through AWS Session Manager, reads AWS services with its own role, and generates its passwords itself. To use your own domain, see `API_DOMAIN`, `WEB_DOMAIN` and `WEB_CERTIFICATE` in [.env.example](.env.example).

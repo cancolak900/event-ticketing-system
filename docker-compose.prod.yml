@@ -141,7 +141,7 @@ services:
     environment:
       COGNITO_REGION: ${AWS_REGION}
       COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}
-      CORS_ORIGINS: ${WEB_URL},http://localhost:5173
+      CORS_ORIGINS: ${WEB_URL},${DISTRIBUTION_URL},http://localhost:5173
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
     volumes: [kong_config:/config]
 

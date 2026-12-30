@@ -1,6 +1,19 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: Gise - web app and event posters in private buckets behind CloudFront
 
+Parameters:
+  WebDomain:
+    Type: String
+    Default: ""
+    Description: Own domain of the web app, for example tickets.example.com. Its DNS record must point at the distribution.
+  WebCertificate:
+    Type: String
+    Default: ""
+    Description: ARN of a certificate for WebDomain in us-east-1, the only region CloudFront accepts
+
+Conditions:
+  OwnDomain: !Not [!Equals [!Ref WebDomain, ""]]
+
 Resources:
   MediaBucket:
     Type: AWS::S3::Bucket
@@ -112,6 +125,11 @@ Resources:
         HttpVersion: http2and3
         PriceClass: PriceClass_100
         DefaultRootObject: index.html
+        Aliases: !If [OwnDomain, [!Ref WebDomain], !Ref "AWS::NoValue"]
+        ViewerCertificate: !If
+          - OwnDomain
+          - { AcmCertificateArn: !Ref WebCertificate, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }
+          - { CloudFrontDefaultCertificate: true }
         Origins:
           - Id: web
             DomainName: !GetAtt WebBucket.RegionalDomainName
@@ -140,4 +158,5 @@ Outputs:
   MediaBucketName: { Value: !Ref MediaBucket }
   WebBucketName: { Value: !Ref WebBucket }
   DistributionId: { Value: !Ref Distribution }
-  WebUrl: { Value: !Sub "https://${Distribution.DomainName}" }
+  WebUrl: { Value: !If [OwnDomain, !Sub "https://${WebDomain}", !Sub "https://${Distribution.DomainName}"] }
+  DistributionUrl: { Value: !Sub "https://${Distribution.DomainName}" }
