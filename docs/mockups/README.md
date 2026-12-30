@@ -2,6 +2,20 @@
 
 Designed in Figma before the web app was built. Some screens show more than one outcome (for example a success and an error message) to document each state; the app shows one at a time.
 
+## What changed in the app
+
+The steps, fields, rules and messages are the same. These things changed while building:
+
+| Mockup | App | Why |
+|---|---|---|
+| Plain blue and white look | Pink and green, with bookings that look like printed tickets | The first look had no character of its own |
+| Coloured blocks as event images | Real posters | Uploads worked by then |
+| Search with all filters in one form | Search form for name, date and tickets; filters above the results | Filters apply at once, and the form fits a phone |
+| Search as the first page | A home page with posters, then search | Shows what is on before asking for a search word |
+| Ticket categories as a table | A list on a ticket with the total next to it | The table was too wide for a phone |
+| Dates, tickets and bookings on separate pages for organizers | Tabs of one event page | Fewer steps between related work |
+| Booking reference as text | Reference and QR code | Easier to show at the door. Nothing scans it yet. |
+
 ## Event search and details
 
 ### Search results
