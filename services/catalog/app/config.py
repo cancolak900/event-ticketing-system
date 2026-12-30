@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     cache_enabled: bool = True
     cache_ttl_seconds: int = 300
 
+    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/%2F"
+
     cognito_region: str = "eu-central-1"
     cognito_user_pool_id: str = ""
     cognito_client_id: str = ""

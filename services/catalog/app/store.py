@@ -18,6 +18,7 @@ from botocore.exceptions import ClientError
 
 from app.config import get_settings
 from app.errors import ApiError
+from app.messaging import Message
 
 ORGANIZER_INDEX = "organizer-index"
 MAX_ATTEMPTS = 5
@@ -122,3 +123,13 @@ def _decode_cursor(cursor: str, organizer_id: str) -> dict:
     except (ValueError, AssertionError):
         raise ApiError(422, "INVALID_CURSOR", "The cursor is not valid. Start from the first page.")
     return {"pk": pk, "sk": "META", "gsi1pk": f"ORG#{organizer_id}", "gsi1sk": gsi1sk}
+
+
+def relay_outbox(publish: Callable[[Message], None]) -> int:
+    """Publishes waiting messages, oldest first. A crash before the delete sends one again, which consumers accept."""
+    table = _table()
+    items = table.query(KeyConditionExpression=Key("pk").eq("OUTBOX"), Limit=25, ConsistentRead=True)["Items"]
+    for item in items:
+        publish(Message(item["messageId"], item["type"], json.loads(item["payload"])))
+        table.delete_item(Key={"pk": item["pk"], "sk": item["sk"]})
+    return len(items)

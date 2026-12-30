@@ -115,3 +115,21 @@ def test_other_services_can_check_ownership(client, create, org):
     assert client.get(f"/internal/events/{event['id']}").json() == {
         "id": event["id"], "organizerId": org, "name": "Blue Hour Trio", "status": "DRAFT", "version": 1}
     assert client.get("/internal/events/nope").status_code == 404
+
+
+def test_outbox_is_emptied_only_after_publishing(create):
+    event = create()
+
+    def broken(_):
+        raise ConnectionError
+
+    try:
+        store.relay_outbox(broken)
+    except ConnectionError:
+        pass
+    assert len(messages(event["id"])) == 2
+    sent = []
+    while store.relay_outbox(sent.append):
+        pass
+    assert [m.payload["version"] for m in sent if m.payload["id"] == event["id"]] == [1, 2]
+    assert messages(event["id"]) == []
