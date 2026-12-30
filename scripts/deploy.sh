@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploys to AWS with the current AWS CLI login.
-#   scripts/deploy.sh infra   create or update the CloudFormation stacks
-#   scripts/deploy.sh app     build and start the committed code (HEAD) on the EC2 host
+#   scripts/deploy.sh infra [auth data media server reminder]   create or update stacks (default: all)
+#   scripts/deploy.sh app                                        build and start the committed code (HEAD) on the EC2 host
 # Optional: API_DOMAIN=api.example.com (its DNS record must point at the host)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,22 +12,35 @@ output() {
     --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text
 }
 stack() {
-  local name=$1; shift
-  aws cloudformation deploy --stack-name "gise-$name" --template-file "infra/$name.yaml" --tags project=gise \
-    --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset "$@"
+  local name=$1 started=$SECONDS; shift
+  if [ "$name" = reminder ]; then
+    sam deploy --stack-name gise-reminder --template-file infra/reminder.yaml --resolve-s3 --tags project=gise \
+      --capabilities CAPABILITY_IAM --no-confirm-changeset --no-fail-on-empty-changeset "$@" >/dev/null
+  else
+    aws cloudformation deploy --stack-name "gise-$name" --template-file "infra/$name.yaml" --tags project=gise \
+      --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset "$@" >/dev/null
+  fi
+  echo "gise-$name ready after $((SECONDS - started))s"
 }
 
 infra() {
-  stack auth & a=$!; stack data & b=$!; stack media & c=$!
-  wait $a; wait $b; wait $c
-  local vpc; vpc=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
-  stack server --parameter-overrides VpcId="$vpc" InstanceType="${INSTANCE_TYPE:-t3.small}" \
-    CatalogTable="$(output data CatalogTableName)" NotificationTable="$(output data NotificationTableName)" \
-    MediaBucket="$(output media MediaBucketName)" & d=$!
-  sam deploy --stack-name gise-reminder --template-file infra/reminder.yaml --resolve-s3 --capabilities CAPABILITY_IAM \
-    --no-confirm-changeset --no-fail-on-empty-changeset --tags project=gise \
-    --parameter-overrides NotificationTable="$(output data NotificationTableName)" & e=$!
-  wait $d; wait $e
+  local wanted=" ${*:-auth data media server reminder} " jobs=() job vpc
+  # server and reminder read the outputs of the first three.
+  for name in auth data media; do
+    if [[ $wanted == *" $name "* ]]; then stack "$name" & jobs+=($!); fi
+  done
+  for job in ${jobs[@]+"${jobs[@]}"}; do wait "$job"; done
+  jobs=()
+  if [[ $wanted == *" server "* ]]; then
+    vpc=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+    stack server --parameter-overrides VpcId="$vpc" InstanceType="${INSTANCE_TYPE:-t3.small}" \
+      CatalogTable="$(output data CatalogTableName)" NotificationTable="$(output data NotificationTableName)" \
+      MediaBucket="$(output media MediaBucketName)" & jobs+=($!)
+  fi
+  if [[ $wanted == *" reminder "* ]]; then
+    stack reminder --parameter-overrides NotificationTable="$(output data NotificationTableName)" & jobs+=($!)
+  fi
+  for job in ${jobs[@]+"${jobs[@]}"}; do wait "$job"; done
   echo "Web: $(output media WebUrl)   API host: $(output server PublicIp)"
 }
 
@@ -69,4 +82,4 @@ EOF
   [ "$status" = Success ]
 }
 
-case "${1:-}" in infra) infra ;; app) app ;; *) sed -n '2,6p' "$0"; exit 1 ;; esac
+case "${1:-}" in infra) shift; infra "$@" ;; app) app ;; *) sed -n '2,5p' "$0"; exit 1 ;; esac
