@@ -1,0 +1,10 @@
+# TLS for the public API. Certificates come from Let's Encrypt automatically.
+{$API_HOSTS} {
+	encode zstd gzip
+	reverse_proxy gateway:8000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+}

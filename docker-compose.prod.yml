@@ -1,0 +1,181 @@
+# The AWS stack: one EC2 host behind Caddy. DynamoDB, S3, Cognito and CloudWatch Logs are the real services,
+# reached with the instance role. Only Caddy has public ports. Started by scripts/host-deploy.sh.
+name: gise
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: awslogs
+    options:
+      awslogs-region: ${AWS_REGION}
+      awslogs-group: /gise/containers
+      tag: "{{.Name}}"
+
+x-worker: &worker
+  <<: *service
+  command: python -m app.worker
+  stop_grace_period: 15s
+  healthcheck:
+    test: [CMD, python, -c, "import os, time; assert time.time() - os.path.getmtime('/tmp/worker-heartbeat') < 30"]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 60s
+    start_interval: 3s
+
+x-cognito: &cognito
+  AWS_REGION: ${AWS_REGION}
+  COGNITO_REGION: ${AWS_REGION}
+  COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}
+  COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID}
+  RABBITMQ_URL: amqp://ticketing:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+
+x-booking: &booking-env
+  <<: *cognito
+  DATABASE_URL: postgresql+psycopg://booking:${POSTGRES_PASSWORD}@postgres:5432/booking
+
+x-catalog: &catalog-env
+  <<: *cognito
+  CATALOG_TABLE: ${CATALOG_TABLE}
+  MEDIA_BUCKET: ${MEDIA_BUCKET}
+  MEDIA_BASE_URL: ${WEB_URL}
+  REDIS_URL: redis://redis:6379/0
+  CACHE_ENABLED: ${CACHE_ENABLED:-true}
+  MEILI_URL: http://meilisearch:7700
+  MEILI_KEY: ${MEILI_MASTER_KEY}
+
+x-notification: &notification-env
+  <<: *cognito
+  NOTIFICATION_TABLE: ${NOTIFICATION_TABLE}
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: booking, POSTGRES_DB: booking, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD-SHELL, pg_isready -U booking], interval: 10s, retries: 10 }
+
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru --save ""
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 10s, retries: 10 }
+
+  rabbitmq:
+    <<: *service
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq
+    environment: { RABBITMQ_DEFAULT_USER: ticketing, RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}" }
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    healthcheck: { test: [CMD, rabbitmq-diagnostics, -q, ping], interval: 20s, timeout: 15s, retries: 10 }
+
+  meilisearch:
+    <<: *service
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_MAX_INDEXING_MEMORY: 256MiB
+    volumes: [meili_data:/meili_data]
+    healthcheck: { test: [CMD, curl, -fsS, "http://127.0.0.1:7700/health"], interval: 10s, retries: 10 }
+
+  booking-migrate:
+    <<: *service
+    restart: "no"
+    build: ./services/booking
+    image: gise-booking
+    command: alembic upgrade head
+    environment: *booking-env
+    depends_on: { postgres: { condition: service_healthy } }
+
+  booking:
+    <<: *service
+    image: gise-booking
+    environment: *booking-env
+    depends_on: { booking-migrate: { condition: service_completed_successfully } }
+
+  booking-worker:
+    <<: *worker
+    image: gise-booking
+    environment: *booking-env
+    depends_on:
+      booking-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  catalog:
+    <<: *service
+    build: ./services/catalog
+    image: gise-catalog
+    environment: *catalog-env
+    depends_on: { redis: { condition: service_healthy } }
+
+  catalog-worker:
+    <<: *worker
+    image: gise-catalog
+    environment: *catalog-env
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      meilisearch: { condition: service_healthy }
+
+  notification:
+    <<: *service
+    build: ./services/notification
+    image: gise-notification
+    environment: *notification-env
+
+  notification-worker:
+    <<: *worker
+    image: gise-notification
+    environment: *notification-env
+    depends_on: { rabbitmq: { condition: service_healthy } }
+
+  gateway-config:
+    <<: *service
+    restart: "no"
+    build: ./gateway
+    image: gise-gateway-config
+    environment:
+      COGNITO_REGION: ${AWS_REGION}
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}
+      CORS_ORIGINS: ${WEB_URL},http://localhost:5173
+    volumes: [kong_config:/config]
+
+  gateway:
+    <<: *service
+    image: kong:3.9
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /config/kong.yml
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_NGINX_WORKER_PROCESSES: "1"
+      # Caddy is the only client, so its X-Forwarded-For names the real one (used by the rate limits).
+      KONG_TRUSTED_IPS: 172.16.0.0/12
+      KONG_REAL_IP_HEADER: X-Forwarded-For
+    volumes: [kong_config:/config:ro]
+    depends_on:
+      gateway-config: { condition: service_completed_successfully }
+      booking: { condition: service_healthy }
+      catalog: { condition: service_healthy }
+      notification: { condition: service_healthy }
+    healthcheck: { test: [CMD, kong, health], interval: 15s, timeout: 10s, retries: 10 }
+
+  caddy:
+    <<: *service
+    image: caddy:2.10-alpine
+    environment: { API_HOSTS: "${API_HOSTS}" }
+    volumes:
+      - ./gateway/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: { gateway: { condition: service_healthy } }
+    ports: ["80:80", "443:443"]
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  meili_data:
+  kong_config:
+  caddy_data:

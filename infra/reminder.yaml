@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Gise - hourly reminder of upcoming events (Lambda and EventBridge Scheduler)
+
+Parameters:
+  NotificationTable: { Type: String }
+
+Resources:
+  ReminderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../functions/reminder/
+      Handler: app.handler
+      Runtime: python3.12
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 60
+      Environment:
+        Variables: { NOTIFICATION_TABLE: !Ref NotificationTable }
+      LoggingConfig: { LogGroup: !Ref ReminderLogs }
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTable}/index/gsi1
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem, dynamodb:PutItem]
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${NotificationTable}
+      Events:
+        Hourly:
+          Type: ScheduleV2
+          Properties:
+            Description: Remind customers of events in the next 24 hours
+            ScheduleExpression: rate(1 hour)
+            RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 1800 }
+
+  ReminderLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: /gise/reminder, RetentionInDays: 7 }
+
+Outputs:
+  FunctionName: { Value: !Ref ReminderFunction }

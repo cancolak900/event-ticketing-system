@@ -23,12 +23,16 @@ def test_access_token_gives_user_and_role():
 
 
 @pytest.mark.parametrize("overrides", [
-    {"token_use": "id"}, {"client_id": "other-app"}, {"iss": "https://evil.test"}, {"exp": time.time() - 1},
+    {"token_use": "id"}, {"client_id": "other-app"}, {"iss": "https://evil.test"}, {"exp": time.time() - 60}, {"iat": time.time() + 120},
     {"exp": None}, {"sub": None},
 ])
 def test_tokens_that_are_not_ours_or_expired_are_refused(overrides):
     with pytest.raises(jwt.PyJWTError):
         verifier.verify(token(**overrides))
+
+
+def test_new_token_is_accepted_when_our_clock_is_a_little_behind():
+    assert verifier.verify(token(iat=int(time.time()) + 5)).id == "u1"
 
 
 def test_token_signed_with_another_key_is_refused():

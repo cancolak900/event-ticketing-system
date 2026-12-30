@@ -11,6 +11,8 @@ from app.config import get_settings
 from app.errors import ApiError
 
 ORGANIZER_GROUP = "organizer"
+# A new token must not be refused because this host's clock is slightly behind the one that issued it.
+CLOCK_SKEW_SECONDS = 30
 bearer = HTTPBearer(auto_error=False, description="Amazon Cognito access token")
 
 
@@ -30,6 +32,7 @@ class TokenVerifier:
             self._key_for_token(token),
             algorithms=["RS256"],
             issuer=self._issuer,
+            leeway=CLOCK_SKEW_SECONDS,
             options={"require": ["exp", "iss", "sub"], "verify_aud": False},
         )
         # Cognito access tokens carry client_id instead of aud. ID tokens are not accepted by the API.

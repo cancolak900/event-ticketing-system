@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""End-to-end check through the local gateway with real Cognito tokens.
+"""End-to-end check through the gateway with real Cognito tokens.
 
-Needs AWS credentials and the running Compose stack. Creates two demo users on first use; their
+    scripts/smoke_gateway.py                          the local Compose stack
+    scripts/smoke_gateway.py https://api.example.com  a deployed stack
+
+Needs AWS credentials. Creates two demo users on first use; their
 password is DEMO_PASSWORD in .env. Every run creates its own event.
 """
 import json
@@ -18,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV = dict(l.split("=", 1) for l in (ROOT / ".env").read_text().splitlines() if "=" in l and l[0] != "#")
-GATEWAY = "http://localhost:8000"
+GATEWAY = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://localhost:8000"
 POOL, CLIENT, PASSWORD = ENV["COGNITO_USER_POOL_ID"], ENV["COGNITO_CLIENT_ID"], ENV["DEMO_PASSWORD"]
 failures = 0
 
@@ -59,6 +62,27 @@ def call(method, path, token=None, body=None, **headers):
         return status, raw.decode(errors="replace"), head
 
 
+def upload(form, content):
+    """Multipart form POST, as a browser would send it."""
+    boundary = uuid.uuid4().hex
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+             for k, v in form["fields"].items()]
+    parts += [f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="p"\r\n\r\n'.encode(),
+              content, f"\r\n--{boundary}--\r\n".encode()]
+    request = urllib.request.Request(form["url"], data=b"".join(parts),
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return f"{e.code} {e.read()[:300]}"
+
+
+def download(url):
+    with urllib.request.urlopen(url, timeout=20) as r:
+        return r.read()
+
+
 def check(name, actual, expected):
     global failures
     ok = actual == expected
@@ -93,6 +117,10 @@ def main():
     check("second read comes from the cache", [call("GET", event_url)[2].get("X-Cache") for _ in range(2)][1], "HIT")
     status, form, _ = call("POST", event_url + "/poster-uploads", organizer, {"contentType": "image/png"})
     check("signed upload form", (status, form.get("maxBytes")), (201, 5 * 1024 * 1024))
+    image = b"\x89PNG\r\n\x1a\n" + uuid.uuid4().bytes
+    check("upload to object storage", upload(form, image), 204)
+    status, shown, _ = call("PUT", event_url + "/poster", organizer, {"uploadId": form["uploadId"]})
+    check("poster is served", (status, download(shown["posterUrl"]) == image), (200, True))
     check("internal API is not exposed", call("GET", f"/internal/events/{event['id']}")[0], 404)
 
     now = datetime.now(UTC)
