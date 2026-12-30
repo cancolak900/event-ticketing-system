@@ -24,6 +24,18 @@ if ! docker compose exec -T gateway sh -c 'cat /config/kong.yml' </dev/null | sh
   docker compose restart gateway
   docker compose exec -T gateway sh -c 'cat /config/kong.yml' </dev/null | sha256sum > /opt/gise/kong.sha
 fi
+
+# Healthy containers are not enough: every service must answer through the gateway.
+for path in catalog booking notification; do
+  for attempt in $(seq 30); do
+    code=$(docker compose exec -T caddy wget -q -O /dev/null "http://gateway:8000/api/v1/$path/openapi.json" </dev/null 2>/dev/null && echo ok || echo failed)
+    [ "$code" = ok ] && break
+    sleep 2
+  done
+  echo "$path through the gateway: $code"
+  [ "$code" = ok ] || { report; exit 1; }
+done
+
 docker image prune -f >/dev/null
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 free -m | head -3

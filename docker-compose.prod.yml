@@ -149,6 +149,9 @@ services:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /config/kong.yml
       KONG_ADMIN_LISTEN: "off"
+      # Docker reports container addresses with a 10 minute lifetime, but a deploy changes them at once.
+      KONG_DNS_VALID_TTL: "5"
+      KONG_DNS_STALE_TTL: "1"
       KONG_PROXY_ACCESS_LOG: /dev/stdout
       KONG_PROXY_ERROR_LOG: /dev/stderr
       KONG_NGINX_WORKER_PROCESSES: "1"
