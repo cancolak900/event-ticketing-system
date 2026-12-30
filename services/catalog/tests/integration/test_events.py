@@ -15,7 +15,7 @@ def code(response):
 def messages(event_id):
     table = store._table()
     items = table.query(KeyConditionExpression=Key("pk").eq("OUTBOX"), ConsistentRead=True)["Items"]
-    return [p for p in (json.loads(i["payload"]) for i in items) if p["id"] == event_id]
+    return [p for p in (json.loads(i["payload"]) for i in items) if p.get("id") == event_id]
 
 
 def test_draft_is_private_until_published(client, create, org):
@@ -131,5 +131,5 @@ def test_outbox_is_emptied_only_after_publishing(create):
     sent = []
     while store.relay_outbox(sent.append):
         pass
-    assert [m.payload["version"] for m in sent if m.payload["id"] == event["id"]] == [1, 2]
+    assert [m.payload["version"] for m in sent if m.payload.get("id") == event["id"]] == [1, 2]
     assert messages(event["id"]) == []
