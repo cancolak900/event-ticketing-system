@@ -1,0 +1,120 @@
+# Local development stack. Published ports are bound to localhost only.
+name: event-ticketing
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_DB: booking
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U booking"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    # Cache only: bounded memory, least recently used keys are evicted, nothing is persisted.
+    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru --save ""
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ticketing
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in .env}
+    volumes: [meili_data:/meili_data]
+    ports: ["127.0.0.1:7700:7700"]
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://127.0.0.1:7700/health"]
+      interval: 5s
+      retries: 10
+
+  # Stands in for Amazon DynamoDB during development; the deployed stack uses the real service.
+  dynamodb:
+    image: amazon/dynamodb-local:2.5.4
+    command: -jar DynamoDBLocal.jar -inMemory -sharedDb
+    ports: ["127.0.0.1:8001:8000"]
+
+  catalog:
+    build: ./services/catalog
+    ports: ["127.0.0.1:8101:8000"]
+
+  booking-migrate:
+    build: ./services/booking
+    command: alembic upgrade head
+    environment: &booking-env
+      DATABASE_URL: postgresql+psycopg://booking:${POSTGRES_PASSWORD}@postgres:5432/booking
+      COGNITO_REGION: ${COGNITO_REGION:?set COGNITO_REGION in .env}
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:?set COGNITO_USER_POOL_ID in .env}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:?set COGNITO_CLIENT_ID in .env}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  booking:
+    build: ./services/booking
+    environment: *booking-env
+    depends_on:
+      booking-migrate: { condition: service_completed_successfully }
+    ports: ["127.0.0.1:8102:8000"]
+
+  notification:
+    build: ./services/notification
+    ports: ["127.0.0.1:8103:8000"]
+
+  # Writes kong.yml from the template and the current Cognito signing keys, then exits.
+  gateway-config:
+    build: ./gateway
+    environment:
+      COGNITO_REGION: ${COGNITO_REGION}
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    volumes: [kong_config:/config]
+
+  gateway:
+    image: kong:3.9
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /config/kong.yml
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_NGINX_WORKER_PROCESSES: "1"
+    volumes: [kong_config:/config:ro]
+    depends_on:
+      gateway-config: { condition: service_completed_successfully }
+      booking: { condition: service_healthy }
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: [CMD, kong, health]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+volumes:
+  kong_config:
+  postgres_data:
+  rabbitmq_data:
+  meili_data:
