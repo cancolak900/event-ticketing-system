@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- Artwork of the sample events, 960 x 1200 each. Open in a browser; every <svg> is one poster. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Anybody:wdth,wght@50..150,900&family=Big+Shoulders:wght@900&family=Chango&family=Familjen+Grotesk:wght@500;700&family=Limelight&family=Monoton&family=Shrikhand&family=Ultra&family=Unbounded:wght@800&family=Yeseva+One&display=block">
+<style>body{margin:0;display:flex;flex-wrap:wrap}svg{display:block;width:960px;height:1200px}.s{font-family:'Familjen Grotesk';font-weight:700;font-size:30px}</style>
+<body><script>
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const circle = (x, y, r, a) => `<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`;
+const rect = (x, y, w, h, a) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${a}/>`;
+const path = (d, a) => `<path d="${d}" ${a}/>`;
+const text = (x, y, size, font, fill, t, more = "") => `<text x="${x}" y="${y}" font-size="${size}" font-family="${font}" fill="${fill}" ${more}>${t}</text>`;
+const foot = (fill, l, r, y = 1146) => `<text class="s" x="56" y="${y}" fill="${fill}">${l}</text><text class="s" x="904" y="${y}" text-anchor="end" fill="${fill}">${r}</text>`;
+const posters = {
+  "blue-hour-trio"() {
+    const keys = range(12, i => rect(i * 80, 850, 77, 226, 'fill="#f3f0ff"')).join("") +
+      [0, 1, 3, 4, 5, 7, 8, 10, 11].map(i => rect(i * 80 + 54, 850, 48, 136, 'fill="#10133f"')).join("");
+    return rect(0, 0, 960, 1200, 'fill="#2433c9"') +
+      `<g style="mix-blend-mode:multiply">${circle(330, 560, 290, 'fill="#79c7ff"')}</g><g style="mix-blend-mode:screen">${circle(630, 560, 290, 'fill="#ff5a36"')}</g><g style="mix-blend-mode:multiply">${circle(480, 330, 290, 'fill="#ffd0e4"')}</g>` +
+      rect(0, 836, 960, 364, 'fill="#10133f"') + keys +
+      text(48, 240, 232, "Big Shoulders", "#fff", "BLUE", 'font-weight="900"') + text(48, 440, 232, "Big Shoulders", "#fff", "HOUR", 'font-weight="900"') + text(48, 640, 232, "Big Shoulders", "#fff", "TRIO", 'font-weight="900"') +
+      foot("#fff", "Yeldeğirmeni Sahnesi", "Istanbul");
+  },
+  "night-ferry-live"() {
+    const glow = range(26, i => { const w = 520 - i * 15 + 90 * Math.sin(i * 2.3); return rect(480 - w / 2 + 40 * Math.sin(i * 1.7), 770 + i * 15, w, 7, `fill="${i % 3 ? "#ff8f4a" : "#ffd9a0"}" opacity="${1 - i / 32}"`); }).join("");
+    const windows = (y, x0, n) => range(n, i => rect(x0 + i * 44, y, 26, 26, 'fill="#ffd166"')).join("");
+    return rect(0, 0, 960, 1200, 'fill="#0a2540"') + circle(480, 640, 300, 'fill="#ff6b35"') + rect(0, 742, 960, 460, 'fill="#071a2e"') + glow +
+      path("M120 662H850L800 750H190Z", 'fill="#071a2e"') + path("M132 662H850L838 684H146Z", 'fill="#e8483f"') +
+      rect(205, 590, 560, 72, 'fill="#f8efe0"') + rect(265, 530, 420, 60, 'fill="#f8efe0"') + rect(300, 486, 130, 44, 'fill="#f8efe0"') +
+      windows(613, 226, 12) + windows(548, 288, 9) + rect(312, 496, 104, 18, 'fill="#ffd166"') +
+      path("M520 530L536 410H606L614 530Z", 'fill="#0a2540"') + path("M533 432H607L609 462H529Z", 'fill="#e8483f"') +
+      range(3, i => circle(650 + i * 62, 372 - i * 34, 26 + i * 13, 'fill="#f8efe0" opacity=".9"')).join("") +
+      text(480, 168, 124, "Limelight", "#f8efe0", "Night Ferry", 'text-anchor="middle"') + text(480, 268, 84, "Limelight", "#ff8f4a", "live on deck", 'text-anchor="middle"') +
+      foot("#f8efe0", "Beşiktaş Pier", "Istanbul");
+  },
+  "brass-on-the-hill"() {
+    return rect(0, 0, 960, 1200, 'fill="#ffc21a"') +
+      range(8, i => circle(700, 520, 620 - i * 74, `fill="${i % 2 ? "#ffc21a" : "#ff7a2f"}"`)).join("") +
+      path("M0 960C220 780 420 800 620 900S900 960 960 900V1200H0Z", 'fill="#0f6b4a"') + path("M0 1060C260 940 520 1010 960 1000V1200H0Z", 'fill="#0a4a35"') +
+      `<g transform="translate(70 830) rotate(-24)" stroke="#7b1230" stroke-linecap="round" fill="none">
+        <path d="M0 0H560" stroke-width="34"/><path d="M150 0C70 0 70 130 150 130H400C480 130 480 0 400 0" stroke-width="30"/>
+        <g stroke-width="38">${range(3, i => `<path d="M${222 + i * 56} -44V108"/>`).join("")}</g><g stroke="#ffc21a" stroke-width="16">${range(3, i => `<path d="M${222 + i * 56} -78V-60"/>`).join("")}</g>
+        <path d="M540 -17C660 -22 720 -90 760 -176V176C720 90 660 22 540 17Z" fill="#7b1230" stroke="none"/><ellipse cx="760" cy="0" rx="46" ry="176" fill="#ffc21a" stroke="#7b1230" stroke-width="16"/><ellipse cx="764" cy="0" rx="20" ry="96" fill="#7b1230" stroke="none"/>
+        <path d="M-34 -30V30L4 14V-14Z" fill="#7b1230" stroke="none"/></g>` +
+      text(52, 178, 168, "Shrikhand", "#7b1230", "Brass") + text(52, 316, 124, "Shrikhand", "#7b1230", "on the hill") +
+      foot("#ffc21a", "Çamlıca Amphitheatre", "Istanbul");
+  },
+  "low-tide-sessions"() {
+    const lines = range(54, i => { let d = ""; const y = 380 + i * 16; for (let x = -10; x <= 970; x += 10) { const swell = Math.exp(-(((x - 560 + i * 5) / 210) ** 2)); d += (d ? "L" : "M") + x + " " + (y - swell * (120 * Math.sin(i / 9) + 70) - 12 * Math.sin(x / 70 + i / 3)).toFixed(1); } return path(d + "V1210H-10Z", `fill="${i > 34 ? "#00505c" : "#ff8a73"}" stroke="${i > 34 ? "#ffd8c9" : "#5a1030"}" stroke-width="4"`); }).join("");
+    return rect(0, 0, 960, 1200, 'fill="#ff8a73"') + circle(760, 360, 150, 'fill="#fff1df"') + lines +
+      text(48, 150, 142, "Familjen Grotesk", "#5a1030", "low tide", 'font-weight="700" letter-spacing="-6"') + text(48, 262, 142, "Familjen Grotesk", "#5a1030", "sessions", 'font-weight="700" letter-spacing="-6"') +
+      rect(0, 1090, 960, 110, 'fill="#00505c"') + foot("#ffd8c9", "Moda Sea Club", "Istanbul", 1156);
+  },
+  "the-cherry-stone"() {
+    return rect(0, 0, 960, 1200, 'fill="#bfe3d0"') + '<g transform="translate(24 -72) scale(.95)">' + path("M330 640C360 400 520 250 720 150M640 700C650 470 670 300 720 150", 'fill="none" stroke="#173f2b" stroke-width="18" stroke-linecap="round"') +
+      path("M720 150C560 60 420 110 360 210C500 260 640 240 720 150Z", 'fill="#1f7a4d"') + path("M720 150C600 150 480 170 380 206", 'fill="none" stroke="#bfe3d0" stroke-width="7"') +
+      circle(310, 770, 230, 'fill="#c8102e"') + circle(662, 830, 230, 'fill="#8f0d28"') + path("M160 700A180 180 0 0 1 270 610", 'fill="none" stroke="#ffb3bd" stroke-width="22" stroke-linecap="round"') +
+      `<clipPath id="bite"><circle cx="662" cy="830" r="230"/></clipPath><g clip-path="url(#bite)">${[[850, 660, 110], [900, 780, 110], [890, 900, 110]].map(c => circle(...c, 'fill="#ffd2c2"')).join("")}</g>` +
+      [[878, 640, 100], [940, 770, 110], [925, 900, 100]].map(c => circle(...c, 'fill="#bfe3d0"')).join("") +
+      `<ellipse cx="716" cy="800" rx="64" ry="82" fill="#f0c98b" transform="rotate(18 716 800)"/><path d="M690 738C672 790 690 850 724 872" fill="none" stroke="#8a5a22" stroke-width="7" stroke-linecap="round"/>` +
+      '</g>' + text(480, 1062, 104, "Abril Fatface", "#173f2b", "The Cherry Stone", 'text-anchor="middle" textLength="850"') + foot("#173f2b", "Kızılay Stage", "Ankara", 1150);
+  },
+  "last-letter-from-the-lighthouse"() {
+    const stripe = i => { const y = 560 + i * 90, a = 74 + i * 9; return path(`M${700 - a} ${y}H${700 + a}L${700 + a + 9} ${y + 90}H${700 - a - 9}Z`, `fill="${i % 2 ? "#f5efe2" : "#e2412e"}"`); };
+    return rect(0, 0, 960, 1200, 'fill="#0d3b3e"') + range(40, i => circle((i * 397) % 960, (i * 211) % 460, i % 5 ? 3 : 6, 'fill="#f5efe2" opacity=".7"')).join("") +
+      path("M700 470L-40 350V800Z", 'fill="#ffd34d"') + path("M700 470L1000 330V610Z", 'fill="#ffd34d"') +
+      range(6, stripe).join("") + rect(612, 536, 176, 26, 'fill="#0a2426"') + rect(642, 416, 116, 122, 'fill="#fff6d6"') + path("M626 420L700 344L774 420Z", 'fill="#e2412e"') +
+      range(3, i => rect(664 + i * 34, 416, 6, 122, 'fill="#0a2426"')).join("") +
+      path("M0 1090C160 1010 300 1060 460 1040S800 1000 960 1070V1200H0Z", 'fill="#0a2426"') +
+      text(50, 130, 104, "Yeseva One", "#f5efe2", "Last Letter") + text(50, 202, 56, "Yeseva One", "#ffd34d", "from the") + text(50, 304, 104, "Yeseva One", "#f5efe2", "Lighthouse") +
+      `<g transform="translate(150 800) rotate(-10)"><rect width="250" height="160" fill="#f5efe2"/><path d="M0 0L125 92L250 0" fill="none" stroke="#e2412e" stroke-width="8"/></g>` +
+      foot("#f5efe2", "Kordon Playhouse", "Izmir", 1160);
+  },
+  "twelve-angry-cats"() {
+    const fur = ["#231f20", "#f7f1e5", "#7a4b2a", "#8d99ae"], back = ["#ff7b00", "#ffb000"];
+    const cat = i => { const x = (i % 3) * 320, y = 250 + Math.floor(i / 3) * 216, f = fur[(i * 7 + (i >> 1)) % 4], dark = f === "#231f20" || f === "#7a4b2a", ink = dark ? "#fff" : "#231f20", asleep = i === 7;
+      const eye = s => asleep ? `<path d="M${s * 44 - 22} 0q22 18 44 0" stroke="${ink}" stroke-width="8" fill="none" stroke-linecap="round"/>` : `<path d="M${s * 44 - 28 * s} 8L${s * 44 + 28 * s} -16Q${s * 44 + 26 * s} 26 ${s * 44 - 8 * s} 24Z" fill="#c9f227"/><ellipse cx="${s * 46}" cy="8" rx="5" ry="13" fill="#231f20"/>`;
+      return rect(x, y, 320, 216, `fill="${back[(i + Math.floor(i / 3)) % 2]}"`) + `<g transform="translate(${x + 160} ${y + 128})"><path d="M-98 -8L-88 -106L-34 -66Q0 -74 34 -66L88 -106L98 -8Q100 78 0 80Q-100 78 -98 -8Z" fill="${f}"/>${eye(-1)}${eye(1)}<path d="M-9 34H9L0 44Z" fill="#ff5d73"/><path d="${asleep ? "M-14 54Q0 62 14 54" : "M-20 62Q0 46 20 62"}" stroke="${ink}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-62 40H-112M-62 52L-108 64M62 40H112M62 52L108 64" stroke="${ink === "#fff" ? "#fff" : "#231f20"}" stroke-width="3"/></g>`; };
+    return rect(0, 0, 960, 1200, 'fill="#5b1a8b"') + range(12, cat).join("") + text(480, 118, 92, "Chango", "#ffb000", "Twelve", 'text-anchor="middle"') + text(480, 212, 92, "Chango", "#fff", "Angry Cats", 'text-anchor="middle"') + foot("#fff", "Bahariye Stage", "Istanbul", 1166);
+  },
+  "two-chairs"() {
+    const chair = (x, s, c) => `<g transform="translate(${x} 860) scale(${s} 1)" stroke="${c}" stroke-width="26" fill="none" stroke-linecap="square"><path d="M0 0V-420M0 -210H190V0M190 -210"/><path d="M0 -400H40M0 -330H40" stroke-width="0"/><rect x="-6" y="-420" width="24" height="200" fill="${c}"/></g>`;
+    const shadow = (x, s) => path(`M${x} 872L${x - 250 * s} 1200H${x - 60 * s}L${x + 190 * s} 872Z`, 'fill="#6d0f3f"');
+    return rect(0, 0, 960, 1200, 'fill="#ff5c8a"') + path("M480 -60L1120 872H-160Z", 'fill="#ffe0d6"') + rect(0, 872, 960, 330, 'fill="#c21e5b"') + path("M-160 872H1120L1300 1200H-340Z", 'fill="#ffb199"') + shadow(210, 1) + shadow(750, -1) +
+      chair(210, 1, "#27093a") + chair(750, -1, "#27093a") +
+      text(480, 220, 150, "Ultra", "#27093a", "Two", 'text-anchor="middle"') + text(480, 356, 150, "Ultra", "#27093a", "Chairs", 'text-anchor="middle"') +
+      rect(0, 1090, 960, 110, 'fill="#27093a"') + foot("#ffe0d6", "Black Box Çankaya", "Ankara", 1156);
+  },
+  "bridge-to-bridge-10k"() {
+    const road = () => `M-60 1010C260 1010 300 820 480 760S900 700 860 470S420 330 480 180S760 60 1010 60`;
+    return rect(0, 0, 960, 1200, 'fill="#00a6a6"') + circle(170, 330, 104, 'fill="#ffe14d"') + path(road(), 'fill="none" stroke="#10233f" stroke-width="176"') + path(road(), 'fill="none" stroke="#ff4d3d" stroke-width="144"') +
+      path(road(), 'fill="none" stroke="#fff" stroke-width="8" stroke-dasharray="46 34"') +
+      [[120, 1000], [330, 905], [610, 715], [800, 640], [775, 420]].map(([x, y], i) => `<g transform="translate(${x} ${y - 34}) scale(1.05)" fill="none" stroke="${["#ffe14d", "#fff", "#10233f", "#ffe14d", "#fff"][i]}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="-76" r="9" stroke-width="18"/><path d="M8 -48L-8 -4L22 22L8 58M-8 -4L-26 30L-56 26M8 -46L-26 -30L-40 -4M8 -46L32 -22L56 -32"/></g>`).join("") +
+      text(48, 640, 270, "Alfa Slab One", "#fff", "10K") +
+      rect(0, 1080, 960, 120, 'fill="#10233f"') + text(48, 118, 74, "Alfa Slab One", "#10233f", "Bridge to") + text(48, 196, 74, "Alfa Slab One", "#10233f", "Bridge") + foot("#fff", "Karaköy start line", "Istanbul", 1152);
+  },
+  "northside-v-harbour"() {
+    const seam = c => `<g fill="none" stroke="${c}" stroke-width="15"><circle cx="480" cy="620" r="318"/><path d="M480 302V938M162 620H798M255 395C400 500 400 740 255 845M705 395C560 500 560 740 705 845"/></g>`;
+    return rect(0, 0, 960, 1200, 'fill="#ff6a13"') + `<clipPath id="b"><path d="M960 0V1200H0Z"/></clipPath>` + circle(480, 620, 318, 'fill="#12172b"') + seam("#ff6a13") +
+      `<g clip-path="url(#b)">${rect(0, 0, 960, 1200, 'fill="#12172b"')}${circle(480, 620, 318, 'fill="#ff6a13"')}${seam("#12172b")}</g>` +
+      text(44, 150, 128, "Anybody", "#12172b", "NORTH", 'font-weight="900" style="font-stretch:150%" textLength="720" lengthAdjust="spacingAndGlyphs"') + text(44, 256, 100, "Anybody", "#12172b", "SIDE", 'font-weight="900" style="font-stretch:150%"') +
+      text(916, 1092, 128, "Anybody", "#ff6a13", "HARBOUR", 'text-anchor="end" font-weight="900" style="font-stretch:150%" textLength="690" lengthAdjust="spacingAndGlyphs"') +
+      `<text class="s" x="904" y="1152" text-anchor="end" fill="#ff6a13">Harbour Arena, Izmir</text>`;
+  },
+  "indoor-open"() {
+    const w = 'fill="none" stroke="#fff" stroke-width="12"';
+    return rect(0, 0, 960, 1200, 'fill="#3b1c8c"') + `<g transform="rotate(-18 480 640) translate(40 190)">${rect(150, 120, 660, 1180, 'fill="#00b36b"')}${rect(150, 120, 660, 1180, w)}${rect(236, 120, 488, 1180, w)}${rect(236, 400, 488, 620, w)}${path("M480 400V1020", w)}${path("M96 710H864", 'stroke="#12092e" stroke-width="22"')}${path("M96 700H864", 'stroke="#fff" stroke-width="10"')}</g>` +
+      path("M940 330C800 380 690 520 640 760C590 640 480 580 330 640", 'fill="none" stroke="#e6ff3a" stroke-width="9" stroke-dasharray="2 26" stroke-linecap="round"') +
+      `<ellipse cx="300" cy="770" rx="130" ry="44" fill="#12092e" opacity=".45"/>` + circle(290, 640, 132, 'fill="#e6ff3a"') + path("M190 554C260 610 260 690 196 732M388 552C322 606 322 684 392 724", 'fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"') +
+      text(48, 158, 118, "Unbounded", "#fff", "Indoor", 'font-weight="800"') + text(48, 284, 118, "Unbounded", "#e6ff3a", "Open", 'font-weight="800"') + rect(0, 1090, 960, 110, 'fill="#12092e"') + foot("#fff", "Kültürpark Courts", "Izmir", 1156);
+  },
+  "sprint-night"() {
+    const c = ["#ff2e63", "#ffd400", "#08d9d6", "#fff"];
+    const oval = (i, a) => { const p = 40 + i * 34; return `<rect x="${p}" y="${330 + i * 34}" width="${880 - i * 68}" height="${700 - i * 68}" rx="${330 - i * 32}" ${a}/>`; };
+    return rect(0, 0, 960, 1200, 'fill="#1a1033"') + range(8, i => oval(i, `fill="none" stroke="${c[i % 4]}" stroke-width="13"`)).join("") +
+      [[150, 420, -48, 0], [330, 382, -4, 1], [610, 416, 3, 2], [806, 500, 52, 3], [748, 868, 130, 0], [420, 912, 180, 1]].map(([x, y, r, k]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-46 0H46" stroke="#1a1033" stroke-width="54" stroke-linecap="round"/><circle cx="-32" cy="0" r="17" fill="none" stroke="#fff" stroke-width="7"/><circle cx="32" cy="0" r="17" fill="none" stroke="#fff" stroke-width="7"/><path d="M-32 0L-6 -20H20L32 0M-6 -20L4 2" stroke="${c[k]}" stroke-width="8" fill="none" stroke-linejoin="round"/><path d="M-10 -34Q8 -50 26 -34" stroke="${c[k]}" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="36" cy="-42" r="11" fill="#fff"/></g>`).join("") +
+      text(480, 178, 158, "Monoton", "#ffd400", "Sprint", 'text-anchor="middle"') + text(480, 306, 112, "Monoton", "#ff2e63", "Night", 'text-anchor="middle"') +
+      text(480, 674, 50, "Familjen Grotesk", "#fff", "velodrome", 'text-anchor="middle" font-weight="700" letter-spacing="-1"') + text(480, 722, 50, "Familjen Grotesk", "#fff", "finals", 'text-anchor="middle" font-weight="700" letter-spacing="-1"') + foot("#fff", "Konya Velodrome", "Konya", 1146);
+  },
+};
+for (const [name, draw] of Object.entries(posters))
+  document.body.insertAdjacentHTML("beforeend", `<svg id="${name}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1200">${draw()}</svg>`);
+</script>
