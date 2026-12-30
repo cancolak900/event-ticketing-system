@@ -6,7 +6,7 @@ Parameters:
     Type: String
     Default: t3.small
     AllowedValues: [t3.small, c7i-flex.large, m7i-flex.large]
-  Image:
+  HostImage:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     # A fixed release: "current" would change the image one day, and a new image replaces the host and its data.
     Default: /aws/service/canonical/ubuntu/server/24.04/stable/20261229/amd64/hvm/ebs-gp3/ami-id
@@ -87,7 +87,7 @@ Resources:
     Type: AWS::EC2::Instance
     Properties:
       InstanceType: !Ref InstanceType
-      ImageId: !Ref Image
+      ImageId: !Ref HostImage
       IamInstanceProfile: !Ref InstanceProfile
       SecurityGroupIds: [!Ref SecurityGroup]
       BlockDeviceMappings:
