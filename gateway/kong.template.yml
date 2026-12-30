@@ -18,6 +18,29 @@ plugins:
       max_age: 3600
   - name: rate-limiting
     config: { minute: __RATE_LIMIT__, limit_by: ip, policy: local }
+  # Kong's own errors (no token, no route, too many requests) get the same body as the errors of the services.
+  - name: post-function
+    config:
+      header_filter:
+        - |
+          if kong.response.get_source() ~= "service" and kong.response.get_status() >= 400 then
+            kong.ctx.shared.own_error = kong.response.get_status()
+            kong.response.clear_header("Content-Length")
+            kong.response.set_header("Content-Type", "application/json; charset=utf-8")
+          end
+      body_filter:
+        - |
+          local status = kong.ctx.shared.own_error
+          if status then
+            local errors = {
+              [401] = '"code":"UNAUTHENTICATED","message":"Sign in to continue."',
+              [404] = '"code":"NOT_FOUND","message":"This address does not exist."',
+              [429] = '"code":"RATE_LIMITED","message":"That was a lot of requests. Wait a minute and try again."',
+            }
+            local other = status < 500 and '"code":"BAD_REQUEST","message":"The request is not valid."'
+              or '"code":"UNAVAILABLE","message":"This is not available right now. Try again in a minute."'
+            kong.response.set_raw_body('{"error":{' .. (errors[status] or other) .. ',"details":null}}')
+          end
 
 services:
   - name: booking

@@ -58,6 +58,13 @@ class CategoryOut(Schema):
 
 
 class OccurrenceOut(Schema):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "id": "3f0a7c52-6d1e-4b8f-9a57-0c2f4e8b1d63", "eventId": "5a1c9e3b7d2f4860a1b2c3d4e5f60718",
+        "startsAt": "2027-02-19T17:30:00Z", "salesOpenAt": "2027-01-15T07:00:00Z",
+        "salesCloseAt": "2027-02-19T15:00:00Z", "onSale": True, "categories": [{
+            "id": "b81d5f0e-2c47-4f7a-8e19-64a3d9c0f2ab", "name": "Standing", "price": 45000, "memberPrice": 38250,
+            "capacity": 120, "available": 37}]}]})
+
     id: uuid.UUID
     event_id: str
     starts_at: datetime
@@ -73,6 +80,10 @@ class QuoteIn(Input):
 
 
 class QuoteOut(Schema):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "categoryId": "b81d5f0e-2c47-4f7a-8e19-64a3d9c0f2ab", "quantity": 2, "currency": "TRY", "unitPrice": 45000,
+        "memberUnitPrice": 38250, "subtotal": 90000, "discount": 13500, "total": 76500, "available": 37}]})
+
     category_id: uuid.UUID
     quantity: int
     currency: Literal["TRY"] = "TRY"
@@ -91,6 +102,13 @@ class BookingIn(QuoteIn):
 
 
 class BookingOut(Schema):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "reference": "GS-7K4M9QXA", "status": "CONFIRMED", "eventId": "5a1c9e3b7d2f4860a1b2c3d4e5f60718",
+        "eventName": "Blue Hour Trio", "occurrenceId": "3f0a7c52-6d1e-4b8f-9a57-0c2f4e8b1d63",
+        "startsAt": "2027-02-19T17:30:00Z", "categoryId": "b81d5f0e-2c47-4f7a-8e19-64a3d9c0f2ab",
+        "categoryName": "Standing", "quantity": 2, "currency": "TRY", "unitPrice": 45000, "discount": 13500,
+        "total": 76500, "createdAt": "2027-01-20T09:12:44Z", "cancelledAt": None, "cancellable": True}]})
+
     reference: str
     status: Literal["CONFIRMED", "CANCELLED"]
     event_id: str

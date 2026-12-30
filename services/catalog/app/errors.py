@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
 log = logging.getLogger("catalog")
@@ -18,9 +18,9 @@ class ApiError(Exception):
 
 
 class ErrorBody(BaseModel):
-    code: str
-    message: str
-    details: dict | None = None
+    code: str = Field(description="Stable, for programs", examples=["VALIDATION_ERROR"])
+    message: str = Field(description="For people", examples=["Some fields are not valid."])
+    details: dict | None = Field(default=None, examples=[{"fields": [{"field": "quantity", "message": "…"}]}])
 
 
 class ErrorResponse(BaseModel):

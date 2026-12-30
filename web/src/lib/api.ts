@@ -43,9 +43,6 @@ async function call<T>(path: string, { method = "GET", body, headers = {}, auth 
   const data = await response.json().catch(() => null);
   if (response.ok) return data as T;
   if (data?.error) throw new ApiError(response.status, data.error.code, data.error.message, data.error.details);
-  // Answers of the gateway itself do not have our error body.
-  if (response.status === 429) throw new ApiError(429, "RATE_LIMITED", "That was a lot of requests. Wait a minute and try again.");
-  if (response.status === 401) throw new ApiError(401, "UNAUTHENTICATED", "Your session has ended. Sign in again.");
   throw new ApiError(response.status, "UNAVAILABLE", "This is not available right now. Try again in a minute.");
 }
 
