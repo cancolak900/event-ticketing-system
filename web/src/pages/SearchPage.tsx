@@ -62,8 +62,8 @@ export function SearchPage() {
               {[["", "All"], ...Object.entries(CATEGORIES).map(([k, c]) => [k, c.many])].map(([key, name]) => {
                 const on = get("category") === key;
                 return (
-                  <label key={key} className={`inline-flex min-h-12 cursor-pointer items-center rounded-md px-4 font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${
-                    on ? `${CATEGORIES[key as Category]?.paper ?? "bg-ink text-white"} ring-2 ring-ink ring-inset` : "bg-wash hover:bg-line"}`}>
+                  <label key={key} className={`inline-flex min-h-12 cursor-pointer items-center rounded-md px-4 font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green ${
+                    on ? CATEGORIES[key as Category]?.paper ?? "bg-green text-white" : "bg-white ring-1 ring-line ring-inset hover:bg-wash"}`}>
                     <input type="radio" name="category" className="sr-only" checked={on} onChange={() => change({ category: key })} />
                     {name}
                   </label>

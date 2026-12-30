@@ -108,7 +108,7 @@ function Booking({ event }: { event: EventDetail }) {
             const on = o.id === date.id;
             const soldOut = o.categories.length > 0 && !o.categories.some(inStock);
             return (
-              <label key={o.id} className={`num flex min-w-24 cursor-pointer flex-col rounded-md px-4 py-3 ring-inset transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${on ? "bg-ink text-white" : "ring-1 ring-ink/45 hover:bg-wash"}`}>
+              <label key={o.id} className={`num flex min-w-24 cursor-pointer flex-col rounded-md px-4 py-3 ring-inset transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green ${on ? "bg-ink text-white" : "ring-1 ring-ink/45 hover:bg-wash"}`}>
                 <input type="radio" name="date" className="sr-only" checked={on} onChange={() => setDateId(o.id)} />
                 <span className="text-sm">{weekday(o.startsAt)}</span>
                 <span className="text-xl font-bold">{day(o.startsAt)} {month(o.startsAt)}</span>
@@ -251,7 +251,7 @@ function WriteReview({ event }: { event: EventDetail }) {
         <legend className="mb-1.5 text-sm font-semibold">Your rating</legend>
         <div className="flex gap-1.5">
           {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className={`num inline-flex size-12 cursor-pointer items-center justify-center rounded-md text-lg font-bold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${n <= rating ? "bg-ink text-white" : "bg-white ring-1 ring-ink/45 ring-inset hover:bg-pink"}`}>
+            <label key={n} className={`num inline-flex size-12 cursor-pointer items-center justify-center rounded-md text-lg font-bold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green ${n <= rating ? "bg-ink text-white" : "bg-white ring-1 ring-ink/45 ring-inset hover:bg-pink"}`}>
               <input type="radio" name="rating" className="sr-only" checked={rating === n} onChange={() => setRating(n)} aria-label={`${n} out of 5`} />{n}
             </label>
           ))}
