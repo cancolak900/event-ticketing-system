@@ -15,12 +15,18 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(line)
 
 
-def install_logging(app: FastAPI) -> None:
+def configure_logging() -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())
+    for name in ("booking", "worker"):
+        log = logging.getLogger(name)
+        log.handlers, log.propagate = [handler], False
+        log.setLevel(logging.INFO)
+
+
+def install_logging(app: FastAPI) -> None:
+    configure_logging()
     log = logging.getLogger("booking")
-    log.handlers, log.propagate = [handler], False
-    log.setLevel(logging.INFO)
 
     @app.middleware("http")
     async def log_request(request: Request, call_next):

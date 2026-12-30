@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session, selectinload
 from app import rules
 from app.catalog import Catalog
 from app.errors import ApiError
-from app.events import record_availability
-from app.models import EventRef, Occurrence, TicketCategory
+from app.events import record_availability, record_booking
+from app.models import Booking, EventRef, Occurrence, TicketCategory
 from app.schemas import CategoryIn, CategoryPatch, OccurrenceIn, OccurrencePatch
 
 
@@ -90,6 +90,7 @@ def _owned_occurrence(session: Session, user_id: str, occurrence_id: uuid.UUID) 
 
 def update_occurrence(session: Session, user_id: str, occurrence_id: uuid.UUID, data: OccurrencePatch) -> Occurrence:
     occurrence = _owned_occurrence(session, user_id, occurrence_id)
+    old_start = occurrence.starts_at
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(occurrence, field, value)
     _check_schedule(occurrence)
@@ -101,6 +102,9 @@ def update_occurrence(session: Session, user_id: str, occurrence_id: uuid.UUID, 
     ).all()
     for category in changed:
         record_availability(session, category, occurrence)
+    if occurrence.starts_at != old_start:
+        for booking in session.scalars(select(Booking).filter_by(occurrence_id=occurrence_id, status="CONFIRMED")):
+            record_booking(session, "BookingRescheduled", booking, occurrence)
     _commit(session)
     return occurrence
 
@@ -133,6 +137,11 @@ def update_category(session: Session, user_id: str, category_id: uuid.UUID, data
     record_availability(session, category, category.occurrence)
     _commit(session)
     return category
+
+
+def public_occurrences(session: Session, event_id: str) -> list[Occurrence]:
+    event = session.get(EventRef, event_id)
+    return list_occurrences(session, event_id) if event and event.status == "PUBLISHED" else []
 
 
 def list_occurrences(session: Session, event_id: str) -> list[Occurrence]:
