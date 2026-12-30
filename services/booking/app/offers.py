@@ -26,12 +26,19 @@ def save_event_ref(session: Session, event: dict) -> None:
 
 def owned_event(session: Session, catalog: Catalog, user_id: str, event_id: str) -> EventRef:
     event = session.get(EventRef, event_id)
-    if event is None:
-        remote = catalog.get_event(event_id)
-        if remote is None:
+    # A draft may have been published a moment ago, with the message still on its way.
+    if event is None or event.status == "DRAFT":
+        try:
+            remote = catalog.get_event(event_id)
+        except ApiError:
+            if event is None:
+                raise
+            remote = None
+        if remote:
+            save_event_ref(session, remote)
+            event = session.get(EventRef, event_id, populate_existing=True)
+        elif event is None:
             raise ApiError(404, "EVENT_NOT_FOUND", "This event does not exist.")
-        save_event_ref(session, remote)
-        event = session.get(EventRef, event_id)
     _check_owner(event, user_id)
     return event
 

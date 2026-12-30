@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.errors import ApiError
 from app.messaging import Message
 from app.models import EventRef
 from app.worker import handle_event_updated, relay_outbox
@@ -59,3 +60,21 @@ def test_moving_the_date_tells_every_active_booking(api, client):
     moved = (datetime.now(UTC) + timedelta(days=45)).isoformat()
     client.patch(f"/api/v1/occurrences/{date['id']}", headers={"as": "org-1"}, json={"startsAt": moved})
     assert [(e["reference"], e["startsAt"]) for e in api.outbox("BookingRescheduled")] == [(kept, moved)]
+
+
+def test_event_can_be_booked_right_after_publishing(api, db, catalog):
+    db.get(EventRef, EVENT).status = "DRAFT"
+    db.commit()
+    published = {"id": EVENT, "organizerId": "org-1", "name": "Blue Hour Trio", "status": "PUBLISHED", "version": 2}
+    catalog.events[EVENT] = published  # its message has not arrived yet
+    assert api.book(api.add_date()["categories"][0]["id"]).status_code == 201
+
+
+def test_draft_can_be_prepared_while_the_catalog_is_down(api, db, catalog, monkeypatch):
+    def down(_):
+        raise ApiError(503, "CATALOG_UNAVAILABLE", "")
+
+    db.get(EventRef, EVENT).status = "DRAFT"
+    db.commit()
+    monkeypatch.setattr(catalog, "get_event", down)
+    assert api.add_date()["categories"]
