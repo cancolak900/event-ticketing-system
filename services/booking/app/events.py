@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,9 @@ def _iso(value: datetime) -> str:
 
 
 def record_booking(session: Session, kind: str, booking: Booking, occurrence: Occurrence) -> None:
+    """kind is BookingCreated, BookingRescheduled or BookingCancelled. Consumers keep the latest occurredAt."""
     session.add(OutboxEvent(type=kind, payload={
+        "occurredAt": _iso(datetime.now(UTC)),
         "reference": booking.reference,
         "userId": booking.user_id,
         "eventId": booking.event_id,

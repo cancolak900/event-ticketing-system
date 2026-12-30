@@ -9,6 +9,15 @@ permissions:
   contents: read
 
 jobs:
+  shared-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: messaging.py is identical in every service
+        run: |
+          cmp services/booking/app/messaging.py services/catalog/app/messaging.py
+          cmp services/booking/app/messaging.py services/notification/app/messaging.py
+
   booking:
     runs-on: ubuntu-latest
     services:
@@ -63,5 +72,35 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: services/catalog/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  notification:
+    runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:2.5.4
+        ports: ["8000:8000"]
+      rabbitmq:
+        image: rabbitmq:4-alpine
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity" --health-interval 5s --health-timeout 10s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/notification
+    env:
+      AWS_ACCESS_KEY_ID: ci
+      AWS_SECRET_ACCESS_KEY: ci
+      DYNAMODB_ENDPOINT: http://localhost:8000
+      RETRY_DELAY_MS: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/notification/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: pytest -q

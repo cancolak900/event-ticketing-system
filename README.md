@@ -2,7 +2,7 @@
 
 An event ticketing platform. Organizers publish events, set ticket prices and capacities; customers search for concerts, theatre and sport and book tickets. The stock is guarded in the database, so the same ticket is never sold twice.
 
-> Work in progress. Events, posters, bookings and sign-in work end to end behind the API gateway; search, reviews, notifications and the web app are next.
+> Work in progress. Events, posters, bookings, notifications and sign-in work end to end behind the API gateway; search, reviews and the web app are next.
 
 ## How it is built
 
@@ -10,8 +10,9 @@ An event ticketing platform. Organizers publish events, set ticket prices and ca
 |---|---|---|
 | Booking service: dates, stock, prices, bookings | Python, FastAPI, PostgreSQL | working |
 | Catalog service: events and posters | FastAPI, DynamoDB, Redis, S3 | working |
-| Search and reviews in the catalog service | Meilisearch, RabbitMQ | next |
-| Notification service | FastAPI, RabbitMQ, DynamoDB | planned |
+| Search and reviews in the catalog service | Meilisearch | next |
+| Notification service: confirmations, date changes, cancellations | FastAPI, DynamoDB | working |
+| Events between services, with retries and dead-letter queues | RabbitMQ | working |
 | API gateway | Kong | working |
 | Sign-in and roles | Amazon Cognito | working |
 | Web app | React, TypeScript | [designed](docs/mockups/README.md) |

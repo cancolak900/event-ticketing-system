@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     cognito_client_id: str = ""
 
     catalog_url: str = "http://catalog:8000"
+    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/%2F"
 
     @property
     def issuer(self) -> str:

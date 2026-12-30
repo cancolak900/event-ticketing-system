@@ -25,13 +25,20 @@ def new_reference() -> str:
     return "GS-" + "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(8))
 
 
-def _load_offer(session: Session, category_id: uuid.UUID) -> tuple[TicketCategory, Occurrence, EventRef]:
-    row = session.execute(
+def _load_offer(
+    session: Session, category_id: uuid.UUID, hold_date: bool = False
+) -> tuple[TicketCategory, Occurrence, EventRef]:
+    query = (
         select(TicketCategory, Occurrence, EventRef)
         .join(Occurrence, TicketCategory.occurrence_id == Occurrence.id)
         .join(EventRef, Occurrence.event_id == EventRef.event_id)
         .where(TicketCategory.id == category_id)
-    ).one_or_none()
+    )
+    if hold_date:
+        # Bookings share this lock, but the date cannot move until they commit. Otherwise a new booking
+        # could miss the BookingRescheduled message.
+        query = query.with_for_update(read=True, of=Occurrence)
+    row = session.execute(query).one_or_none()
     if row is None or row.EventRef.status != "PUBLISHED":
         raise ApiError(404, "TICKET_CATEGORY_NOT_FOUND", "This ticket category does not exist.")
     return row.TicketCategory, row.Occurrence, row.EventRef
@@ -64,7 +71,7 @@ def create_booking(
             raise ApiError(409, "IDEMPOTENCY_KEY_REUSED", "This Idempotency-Key was used for a different booking.")
         return existing, False
 
-    _, occurrence, event = _load_offer(session, category_id)
+    _, occurrence, event = _load_offer(session, category_id, hold_date=True)
     _check_on_sale(occurrence, datetime.now(UTC))
 
     # The condition and the decrement are one statement: PostgreSQL locks the row and re-checks the

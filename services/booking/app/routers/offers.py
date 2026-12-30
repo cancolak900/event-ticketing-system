@@ -17,7 +17,7 @@ Cat = Annotated[Catalog, Depends(get_catalog)]
 @router.get("/events/{event_id}/availability", tags=["Availability"], responses=errors(503),
             summary="Dates, prices and tickets left, read from the authoritative stock")
 def availability(event_id: str, db: Db) -> list[OccurrenceOut]:
-    return [occurrence_out(o) for o in offers.list_occurrences(db, event_id)]
+    return [occurrence_out(o) for o in offers.public_occurrences(db, event_id)]
 
 
 @router.post("/events/{event_id}/occurrences", status_code=201, tags=["Event administration"],
@@ -43,6 +43,13 @@ def add_category(occurrence_id: uuid.UUID, data: CategoryIn, db: Db, user: Organ
               responses=errors(401, 403, 404, 409, 422), summary="Change a name, price or capacity")
 def update_category(category_id: uuid.UUID, data: CategoryPatch, db: Db, user: Organizer) -> CategoryOut:
     return category_out(offers.update_category(db, user.id, category_id, data))
+
+
+@router.get("/organizer/events/{event_id}/occurrences", tags=["Event administration"],
+            responses=errors(401, 403, 404, 503), summary="Dates and stock of my event, drafts included")
+def my_occurrences(event_id: str, db: Db, user: Organizer, catalog: Cat) -> list[OccurrenceOut]:
+    offers.owned_event(db, catalog, user.id, event_id)
+    return [occurrence_out(o) for o in offers.list_occurrences(db, event_id)]
 
 
 @router.get("/organizer/events/{event_id}/bookings", tags=["Event administration"],
