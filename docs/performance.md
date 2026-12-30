@@ -4,7 +4,7 @@ Measured on 30 December 2026 against the deployed system, through its public HTT
 
 **In short**
 
-- Search answers about 170 requests per second and booking about 40, on one host with two virtual CPUs. More users than that only wait longer: there were no failed requests up to 100 virtual users.
+- Search answers about 170 requests per second and booking about 40, on one host with two virtual CPUs. More users than that only wait longer: experiment A had no failed requests up to 100 virtual users. In the later runs with faster search, [1 of 27,312 requests failed](#what-the-tests-changed).
 - The Redis cache raises event details from 299 to 533 requests per second, cuts the average time from 166 to 93 ms, and saves DynamoDB every read once it is warm.
 - 50 users competing for 500 tickets bought exactly 500.
 - The tests led to a change that made search 31% faster.

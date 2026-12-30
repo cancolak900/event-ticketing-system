@@ -61,13 +61,15 @@ erDiagram
     }
     outbox {
         int sequence PK
-        uuid event_id UK "message id"
+        uuid event_id UK "id of the message"
         varchar type
         jsonb payload
         timestamptz created_at
         timestamptz published_at "null while waiting"
     }
 ```
+
+`outbox.event_id` is the id of the message itself, not of an event on sale. The id of that event is inside `payload`.
 
 A date without ticket categories can exist while the organizer is still preparing it.
 

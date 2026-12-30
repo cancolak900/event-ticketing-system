@@ -38,6 +38,7 @@ The $23.18 are covered by the credits of a new AWS account, so nothing is paid i
 | Given | | Added assumption | |
 |---|---:|---|---:|
 | Registered / active customers | 100,000 / 20,000 | API requests in total | 4M |
+| Events | 5,000 | Database storage | 20 GB, all priced in RDS |
 | Searches | 1M | DynamoDB reads / writes | 5M / 3M |
 | Event details | 2M | CloudFront / API traffic | 80 / 20 GB |
 | Booking requests | 50,000 | CloudFront requests | 10M |
@@ -85,7 +86,7 @@ flowchart TB
 | API services | 4 tasks with 0.5 vCPU, 1 GB; 2 with 0.25 vCPU, 0.5 GB | same prices | 82.91 | | 82.91 |
 | Workers | 6 tasks with 0.25 vCPU, 0.5 GB | same prices | 49.75 | | 49.75 |
 | Relational database | RDS PostgreSQL `db.t4g.medium` Multi-AZ, 20 GB | 730 × 0.149 + 20 × 0.274 | 114.25 | | 114.25 |
-| NoSQL database | DynamoDB on demand, a few GB | 5 × 0.1525 + 3 × 0.7625 | 3.05 | | 3.05 |
+| NoSQL database | DynamoDB on demand, under 25 GB | 5 × 0.1525 + 3 × 0.7625 | 3.05 | | 3.05 |
 | Cache | ElastiCache Valkey, 2 × `cache.t4g.small` | 2 × 730 × 0.0288 | 42.05 | | 42.05 |
 | Messaging | Amazon MQ for RabbitMQ, 3 × `mq.m7g.medium`, 5 GB | 730 × 0.4914 + 5 × 0.119 | 359.32 | | 359.32 |
 | Search | Meilisearch on 2 × `t4g.medium` with 20 GB | 2 × (730 × 0.0384 + 20 × 0.0952) | 59.87 | | 59.87 |
@@ -99,6 +100,8 @@ flowchart TB
 | Private network | 2 NAT gateways, 30 GB; 4 IPv4; 50 GB between zones | 75.92 + 1.56 + 14.60 + 1.00 | 93.08 | | 93.08 |
 | Outbound traffic of the API | 20 GB | 20 × 0.09 | 1.80 | −1.80 | 0.00 |
 | **Total** | | | **1,220.91** | **−179.26** | **1,041.65** |
+
+The 20 GB of database storage are priced in RDS, the more expensive place. DynamoDB storage adds nothing, because its first 25 GB each month are free.
 
 Not included: sending real e-mail or SMS, payment fees, support plans and a test environment.
 
@@ -131,4 +134,4 @@ Smaller steps: Amazon API Gateway at $1.20 per million requests instead of two K
 
 AWS Price List API, services AmazonEC2, AmazonECS, AmazonRDS, AmazonElastiCache, AmazonMQ, AmazonDynamoDB, AWSLambda, AWSEvents, AmazonS3, AmazonCloudFront, AmazonCognito, AmazonCloudWatch, awswaf, AWSELB and AWSSecretsManager, read on 30 December 2026.
 
-Free allowances for each month, read on the same day: [Cognito](https://aws.amazon.com/cognito/pricing/) 10,000 active users, [CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/) 1 TB and 10 million requests, [Lambda](https://aws.amazon.com/lambda/pricing/) 1 million requests and 400,000 GB-seconds, [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) 5 GB of logs, 10 metrics and 10 alarms, [EC2](https://aws.amazon.com/ec2/pricing/on-demand/) 100 GB of outbound traffic. EventBridge Scheduler has 14 million free invocations in the price list.
+Free allowances for each month, read on the same day: [Cognito](https://aws.amazon.com/cognito/pricing/) 10,000 active users, [CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/) 1 TB and 10 million requests, [Lambda](https://aws.amazon.com/lambda/pricing/) 1 million requests and 400,000 GB-seconds, [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) 5 GB of logs, 10 metrics and 10 alarms, [DynamoDB](https://aws.amazon.com/dynamodb/pricing/on-demand/) 25 GB of storage, [EC2](https://aws.amazon.com/ec2/pricing/on-demand/) 100 GB of outbound traffic. EventBridge Scheduler has 14 million free invocations in the price list.
