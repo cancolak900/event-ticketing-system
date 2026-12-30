@@ -3,9 +3,14 @@
 #   scripts/deploy.sh infra [auth data media server reminder]   create or update stacks (default: all)
 #   scripts/deploy.sh app                                        build and start the committed code (HEAD) on the EC2 host
 #   scripts/deploy.sh web                                        build the web app and publish it on CloudFront
-# Optional: API_DOMAIN=api.example.com (its DNS record must point at the host)
+# Optional, from the environment or .env, once their DNS records exist:
+#   API_DOMAIN=api.example.com
+#   WEB_DOMAIN=tickets.example.com and WEB_CERTIFICATE=<ARN of its certificate in us-east-1>, read by "infra media"
 set -euo pipefail
 cd "$(dirname "$0")/.."
+for name in API_DOMAIN WEB_DOMAIN WEB_CERTIFICATE; do
+  if [ -z "${!name:-}" ] && [ -f .env ]; then printf -v "$name" %s "$(sed -n "s/^$name=//p" .env)"; fi
+done
 export AWS_REGION=${AWS_REGION:-eu-central-1} AWS_PAGER=""
 
 output() {
@@ -28,7 +33,12 @@ infra() {
   local wanted=" ${*:-auth data media server reminder} " jobs=() job vpc
   # server and reminder read the outputs of the first three.
   for name in auth data media; do
-    if [[ $wanted == *" $name "* ]]; then stack "$name" & jobs+=($!); fi
+    [[ $wanted == *" $name "* ]] || continue
+    if [ "$name" = media ] && [ -n "${WEB_DOMAIN:-}" ]; then
+      stack media --parameter-overrides WebDomain="$WEB_DOMAIN" WebCertificate="$WEB_CERTIFICATE" & jobs+=($!)
+    else
+      stack "$name" & jobs+=($!)
+    fi
   done
   for job in ${jobs[@]+"${jobs[@]}"}; do wait "$job"; done
   jobs=()
@@ -59,6 +69,7 @@ CATALOG_TABLE=$(output data CatalogTableName)
 NOTIFICATION_TABLE=$(output data NotificationTableName)
 MEDIA_BUCKET=$(output media MediaBucketName)
 WEB_URL=$(output media WebUrl)
+DISTRIBUTION_URL=$(output media DistributionUrl)
 CACHE_ENABLED=${CACHE_ENABLED:-true}
 RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-300}
 API_HOSTS=${API_DOMAIN:+$API_DOMAIN, }${ip//./-}.sslip.io
@@ -100,4 +111,4 @@ web() {
   echo "Published  $(output media WebUrl)"
 }
 
-case "${1:-}" in infra) shift; infra "$@" ;; app) app ;; web) web ;; *) sed -n '2,7p' "$0"; exit 1 ;; esac
+case "${1:-}" in infra) shift; infra "$@" ;; app) app ;; web) web ;; *) sed -n '2,8p' "$0"; exit 1 ;; esac
